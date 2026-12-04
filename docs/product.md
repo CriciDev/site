@@ -1,6 +1,6 @@
 # Produto: Criciúma Devs, extensão digital da comunidade
 
-Elaborado em 04/12/2026. Status: diretrizes de produto confirmadas e funcionalidades complementares propostas, não implementadas. A etapa 1 de 6 está aprovada; consulte [registro de decisões](decisions.md). Consulte [diagnóstico](audit-2026-12-04.md) e [marca](../marca.md).
+Elaborado em 04/12/2026. Status: diretrizes de produto confirmadas e funcionalidades complementares propostas, não implementadas. As etapas 1 e 2 de 6 estão aprovadas; consulte [registro de decisões](decisions.md). Consulte [diagnóstico](audit-2026-12-04.md) e [marca](../marca.md).
 
 ## Direção confirmada
 
@@ -33,8 +33,10 @@ Menu principal enxuto: Eventos, Galeria, Projetos, Vagas, Sobre; CTA amarelo “
 | Rota | Finalidade |
 | --- | --- |
 | / | Home viva: próxima atividade, CTA WhatsApp, últimos encontros, projetos e apoio |
-| /eventos | Próximos eventos, filtros simples e arquivo de realizados |
-| /eventos/{slug} | Informações, inscrição/participação, .ics, links para galeria e materiais |
+| /eventos | Lista e calendário mensal, filtros por categoria, próximos eventos e histórico completo |
+| /eventos/{slug} | Programação, palestrantes, localização, inscrição externa, compartilhamento, .ics, galeria, materiais e retrospectiva |
+| /eventos/sugerir | Formulário de sugestão de evento e opção WhatsApp |
+| /eventos/palestrar | Chamada permanente e formulário de ideias de palestra que possam originar eventos |
 | /galeria | Álbuns de encontros, fotos e vídeos |
 | /galeria/{slug} | Álbum com capa, data, créditos, mídias, materiais e remoção |
 | /projetos | Projetos comunitários, objetivos, status, tecnologia, link e como contribuir |
@@ -53,9 +55,41 @@ Menu principal enxuto: Eventos, Galeria, Projetos, Vagas, Sobre; CTA amarelo “
 
 Hero curto, novidades editoriais reais e atualizáveis, CTA primário para WhatsApp (não formulário de cadastro), secundário para eventos. Mostrar próximo evento com data e local; últimos álbuns; projetos em destaque; como ajudar; seção de parceiros somente quando reais e aprovados. Se não houver evento, mostrar “Nenhum encontro marcado ainda. Tem ideia de tema? Compartilhe no grupo.” Se não houver fotos, usar o estado vazio da marca “A galeria ainda está compilando”, sem fotos fictícias. Nenhum contador de membros sem fonte e autorização. Não usar WhatsApp como condição para ler páginas públicas.
 
-### Eventos
+### Eventos (etapa 2 aprovada)
 
-Cadastro editorial: título, slug, resumo, descrição, formato presencial/online/híbrido, tipo (meetup, workshop, palestra, hackathon, encontro informal), início/fim, fuso America/Sao_Paulo, local/link, organizador, palestrantes autorizados, acessibilidade, imagem, link oficial e estado. Fluxo rascunho → publicado → realizado/cancelado; agenda ordenada por início, arquivo por data; adiar/alterar com aviso, preservar URL. Distinguir eventos próprios e de parceiros; não inventar datas nem confirmação de presença. Detalhe com compartilhar, adicionar ao calendário via .ics, participar pelo WhatsApp ou link de inscrição existente claramente identificado. Sem pagamentos, gestão de inscrições ou check-in próprios na primeira versão; considerar apenas se houver necessidade real e autorização posterior. Sugestões de temas e palestras via WhatsApp ou formulário simples opcional, sem conta.
+**Escopo editorial:** eventos oficiais do Criciúma Devs e de comunidades parceiras identificadas. Categorias personalizáveis pelos organizadores, inicialmente meetup, palestra, workshop, hackathon, grupo de estudo e encontro informal. Formatos presencial, online e híbrido são independentes das categorias.
+
+**Agenda:** lista cronológica e calendário mensal navegável; filtros por categoria e próximos/realizados. Datas no fuso America/Sao_Paulo, estados vazios e avisos claros de alterações/cancelamento. Preservar todos os eventos realizados, mesmo sem álbum, com URLs estáveis e vínculo com materiais, respeitando remoções justificadas.
+
+**Detalhe:** título, slug, resumo, descrição, categoria, formato, início/fim, localização ou link online, acessibilidade, organizador, indicação de evento próprio/parceiro, programação, palestrantes autorizados, capa, estado, gratuidade ou condição de evento pago, preço quando informado, link oficial de inscrição (WhatsApp/plataforma externa), compartilhamento e .ics para calendário pessoal. Após realização, galeria vinculada, materiais e retrospectiva quando disponíveis. Não inventar dados.
+
+**Participação:** inscrição via WhatsApp ou plataforma externa; pagamentos exclusivamente externos. Sem inscrição interna, RSVP, confirmação de presença, check-in, lista de espera/presença, emissão de ingressos ou checkout. Sem cadastro de visitante. Compartilhamento iniciado pelo usuário, sem automação de mensagens.
+
+**Sugestões de eventos:** formulário simples público e alternativa pelo WhatsApp. Campos mínimos propostos: nome, um contato, tema e descrição; formato/época opcionais. Encaminhar privadamente aos organizadores; confirmar recebimento sem prometer publicação.
+
+**Palestras como origem de eventos:** manter chamada permanente na home, agenda e página dedicada, sem exigir evento previamente cadastrado. Uma pessoa pode sugerir tema, experiência prática, projeto, demonstração, oficina ou aprendizado; a comunidade pode organizar um encontro a partir da proposta, combinar propostas em uma programação ou aproveitar a ideia em evento existente, após contato e alinhamento. Não exigir experiência anterior nem apresentação pronta.
+
+Texto editorial proposto:
+
+> **Sua palestra pode ser o nosso próximo evento.**
+>
+> Você aprendeu algo interessante, resolveu um problema complicado ou está construindo um projeto que merece ser compartilhado?
+>
+> Transforme sua experiência em conhecimento para toda a comunidade.
+>
+> Não precisa ser especialista, ter experiência com palestras ou chegar com uma apresentação pronta. Tudo começa com uma ideia.
+>
+> **Quero compartilhar minha ideia**
+>
+> Envie sua proposta. Vamos avaliar juntos como transformá-la em um encontro.
+
+CTA leva ao formulário dedicado /eventos/palestrar. Benefício coletivo antes do pedido, linguagem ativa e direta, redução de objeções, pertencimento e CTA único; inspiração AIDA sem promessas, urgência fictícia ou pressão. Referências de escrita para interfaces: [GOV.UK: estrutura de conteúdo](https://guidance.publishing.service.gov.uk/writing-to-gov-uk-standards/writing-guidelines/clear-structure/), [GOV.UK: tom](https://guidance.publishing.service.gov.uk/writing-to-gov-uk-standards/tone-of-voice/right-tone/), [ONS: linguagem clara e CTAs](https://service-manual.ons.gov.uk/content/writing-for-users/plain-language).
+
+Campos mínimos propostos: nome, um contato privado (email ou WhatsApp), título/tema provisório e breve descrição do que pretende compartilhar. Experiência, público, formato, duração, disponibilidade e links opcionais; não exigir slides, currículo ou GitHub. CTA final “Enviar minha ideia”. Aviso de privacidade, validação, antispam, confirmação de recebimento. Sugestão de microcopy de sucesso: “Ideia recebida! Vamos analisar sua proposta e entrar em contato se pudermos organizar um encontro juntos.” Não prometer prazo, evento ou aprovação.
+
+Fluxo proposto: recebida → em avaliação → alinhamento com proponente → aprovada para planejamento ou encerrada. Organizadores podem criar evento em rascunho vinculado à proposta, combinar propostas ou associar a um evento existente. Publicação exige revisão e confirmação das informações, inclusive autorização de nome/imagem do palestrante. Proposta e contatos nunca são públicos. Não há candidatura obrigatória a evento existente. Gestão de permissões e operação administrativa serão detalhadas na etapa 5.
+
+**Administração:** rascunho → publicado → realizado/cancelado; duplicar evento como novo rascunho com nova identidade e confirmação de data, local e programação; não copiar resultados, registros de presença ou galeria como se pertencessem à nova edição. Sem geração automática de recorrências. Categorias desativadas permanecem no histórico. Registrar alterações de estado e manter acesso público apenas a eventos publicados ou históricos.
 
 ### Galeria e memória
 
@@ -90,7 +124,7 @@ Proposta de painel leve para responsáveis designados: eventos, álbuns e fotos,
 - Acervo de conhecimento: slides, gravações de palestras, links úteis e guias de entrada na área; origem e autor claros.
 - Ecossistema regional: espaços de inovação, universidades, comunidades e empresas que aceitem aparecer; sem diretório invasivo de pessoas.
 - Retrospectiva anual: eventos realizados, projetos e fotos verdadeiros; contar apenas o que estiver comprovado.
-- “Quer palestrar?” e “Tem uma ideia?”: chamadas para o grupo, sem obrigar GitHub.
+- Chamadas para propor palestras e eventos: usar os formulários aprovados na etapa 2 e, para sugestões de evento, também WhatsApp; não obrigar GitHub. A captação de ideias de palestra é requisito da etapa 2, não melhoria opcional.
 - Mostruário voluntário de membros/contribuidores, somente se houver demanda e consentimento, sem cadastro de membros; qualquer mostruário será editorial, voluntário e sem contas.
 - Calendário .ics por evento e feed de agenda assinado se houver demanda; link para compartilhar evento e projeto no WhatsApp.
 - Newsletter/digest apenas se a comunidade pedir e houver opt-in; não duplicar notificações do grupo.

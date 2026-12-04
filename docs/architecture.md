@@ -18,18 +18,24 @@ Handlers validam entrada e respondem HTML SSR/fragmentos HTMX; serviços concent
 
 | Entidade | Dados principais |
 | --- | --- |
-| events_community | id, slug único, título, descrição, tipo, formato, início/fim UTC, timezone, local/link, origem, estado, capa, publicação |
+| events_community | id, slug único, título, descrição, categoria_id, formato, início/fim UTC, timezone, local/link, origem própria/parceira, organizador, gratuito/pago, preço informativo opcional, inscrição externa, estado, capa, publicação, retrospectiva |
+| event_categories | id, nome, slug, ativo; preservar referências históricas |
+| event_program_items | event_id, horário, título, descrição, ordem e palestrantes autorizados |
+| event_speakers | identificação editorial autorizada, bio, links e referência de autorização |
+| event_suggestions | tema, descrição, nome e contato privado, estado, data e notas privadas |
+| talk_proposals | tema, descrição, nome e contato privado, campos opcionais, estado, data e notas privadas; independe de evento |
+| event_talk_proposals | vínculo privado entre proposta e evento (inclusive novo rascunho); nunca expor submissões/contatos |
 | albums | id, slug, event_id opcional, título, data, capa, estado |
 | media | id, album_id, tipo, chave/URL validada, alt, legenda, crédito, ordem, estado, referência privada de autorização |
 | projects | id, slug, título, resumo, tecnologias, status, links oficiais, publicado |
 | partners | nome, categoria, site, logo autorizado, ordem, publicado |
-| resources | título, tipo, link, autor/crédito, event_id opcional, publicado (fase posterior) |
+| resources | título, tipo, link, autor/crédito, event_id opcional, publicado (materiais de evento no escopo da etapa 2; biblioteca geral posterior) |
 | admins / sessions_admin | identidade administrativa, papel, sessão revogável e expiração |
 | content_settings | links e conteúdo público editável com validação |
 | audit_log | agente administrativo, ação, tipo/id do recurso, instante, motivo quando pertinente |
 | removal_requests | referência de conteúdo, contato privado mínimo, estado e resolução (se formulário aprovado) |
 
-Tabelas existentes sessions/events são de analytics: preservar e diferenciar do domínio de eventos. Migrações numeradas, idempotência, foreign keys em conexões, transações, constraints, índices por slug/status/data, UTC e exibição local. Planejar upgrade sem destruir dados de analytics; backups testados; WAL e estratégia segura de snapshot, não copiar arquivo aberto isoladamente. Nada de tabelas de vagas, membros de WhatsApp ou contas públicas no escopo inicial.
+Tabelas existentes sessions/events são de analytics: preservar e diferenciar do domínio de eventos. Migrações numeradas, idempotência, foreign keys em conexões, transações, constraints, índices por slug/status/data, UTC e exibição local. Planejar upgrade sem destruir dados de analytics; backups testados; WAL e estratégia segura de snapshot, não copiar arquivo aberto isoladamente. Nada de tabelas de vagas, membros de WhatsApp, contas públicas, presença, inscrições ou pagamentos próprios. Formulários públicos de proposta são registros privados de contato, não contas de membro. Implementar filtros/agenda mensal com limites de data, .ics correto, duplicação de evento transacional como rascunho e categorias que preservem integridade histórica. Nomes e esquema acima são sugestões de implementação.
 
 ## Administração, segurança e privacidade
 

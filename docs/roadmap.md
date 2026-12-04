@@ -1,6 +1,6 @@
 # Roadmap e aceite
 
-Elaborado em 04/12/2026. Prioridades sugeridas após a revisão do código; nenhuma etapa nova é declarada entregue. [Decisões de planejamento](decisions.md) (etapa 1/6 aprovada; não corresponde às etapas de implementação abaixo) | [Produto](product.md) | [Arquitetura](architecture.md) | [Governança](governance.md).
+Elaborado em 04/12/2026. Prioridades sugeridas após a revisão do código; nenhuma etapa nova é declarada entregue. [Decisões de planejamento](decisions.md) (etapas 1 e 2/6 aprovadas; não corresponde às etapas de implementação abaixo) | [Produto](product.md) | [Arquitetura](architecture.md) | [Governança](governance.md).
 
 ## Etapa 0: alinhar e preservar
 
@@ -18,8 +18,9 @@ Elaborado em 04/12/2026. Prioridades sugeridas após a revisão do código; nenh
 ## Etapa 2: publicar e manter eventos e galeria
 
 - Migrações, administração restrita, autenticação/CSRF/permissões e CRUD editorial de eventos, álbuns, mídia, projetos, parceiros e configurações.
-- Calendário e filtros de eventos, detalhes, cancelamento, .ics, participação via link externo/WhatsApp; álbum por evento com fotos tratadas, créditos, alt e links de materiais.
-- Aceite: criar rascunho, visualizar, publicar, editar, despublicar e excluir conforme papel; conteúdo rascunho nunca público; ordenar corretamente datas e álbuns; inscrições externas explícitas; mídia inválida/privada bloqueada; fluxo de remoção; backup e restore demonstrados. Nenhuma conta geral.
+- Lista e calendário mensal, filtros por categorias gerenciáveis, eventos próprios e parceiros, detalhe completo com programação/palestrantes, cancelamento e histórico de realizados, .ics e compartilhamento; inscrição e pagamento exclusivamente externos/WhatsApp conforme aplicável; nenhum RSVP ou check-in. Duplicação de evento como novo rascunho. Álbum por evento, créditos, alt, materiais e retrospectiva.
+- Implementar formulário público simples de sugestão de evento e alternativa WhatsApp; chamada permanente “Sua palestra pode ser o nosso próximo evento.”, formulário dedicado de ideias sem evento prévio e fluxo administrativo privado que pode originar novo rascunho. Feedback, validação, antiabuso e privacidade.
+- Aceite: criar rascunho, visualizar, publicar, editar, despublicar e excluir conforme papel; conteúdo rascunho nunca público; ordenar corretamente datas e álbuns; inscrições e pagamentos externos explícitos; calendário mensal e lista consistentes; categorias desativadas preservam histórico; duplicação gera rascunho distinto; submissão pública sem conta não publica dados; organizador consegue converter proposta de palestra em rascunho de novo evento; mídia inválida/privada bloqueada; fluxo de remoção; backup e restore demonstrados. Nenhuma conta geral.
 
 ## Etapa 3: fortalecer o ecossistema
 
@@ -28,7 +29,7 @@ Elaborado em 04/12/2026. Prioridades sugeridas após a revisão do código; nenh
 
 ## Etapa 4: aprimorar conforme demanda
 
-- Avaliar calendário assinado, mostruário opt-in de colaboradores e newsletter, somente com necessidade demonstrada. Avaliar inscrições/check-in próprios apenas se ferramentas externas e WhatsApp não atenderem. Projeto de vagas segue seu roadmap independente.
+- Avaliar calendário assinado, mostruário opt-in de colaboradores e newsletter, somente com necessidade demonstrada. Inscrição, confirmação de presença, check-in e pagamento próprios estão fora do escopo aprovado. Projeto de vagas segue seu roadmap independente.
 - Aceite: feedback de membros e organizadores, necessidade comprovada, custo/privacidade aceitos e escopo registrado. Chat, fórum, rede social, scraping de WhatsApp e replicação de vagas permanecem fora de escopo.
 
 ## Definição de pronto

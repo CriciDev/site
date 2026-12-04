@@ -8,12 +8,14 @@ Site oficial da comunidade Criciúma Devs.
 
 A etapa 1 aprovou a manutenção da marca, tema exclusivamente escuro, pt-BR, público amplo de tecnologia no Sul de SC, home dinâmica, páginas independentes, acesso público sem cadastro de membros e prioridade mobile-first.
 
+A etapa 2 aprovou eventos próprios e parceiros, lista e calendário mensal, categorias editáveis, duplicação de edições, histórico completo, galeria e materiais vinculados, sugestões de eventos e captação de palestras capazes de originar novos encontros. Inscrições e pagamentos são externos; não há confirmação de presença no site.
+
 **Estado atual:** landing page e analytics próprios. As novas páginas e fluxos descritos na documentação são requisitos de evolução, ainda não implementados.
 
 ## Documentação de produto
 
 - [Visão, escopo e experiência](docs/product.md)
-- [Decisões aprovadas e pendentes](docs/decisions.md) (etapa 1/6 aprovada)
+- [Decisões aprovadas e pendentes](docs/decisions.md) (etapas 1 e 2/6 aprovadas)
 - [Arquitetura e requisitos técnicos](docs/architecture.md)
 - [Roadmap e critérios de aceite](docs/roadmap.md)
 - [Governança, conteúdo e privacidade](docs/governance.md)

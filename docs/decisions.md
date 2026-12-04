@@ -35,12 +35,42 @@ Aprovada pelo solicitante em 04/12/2026.
 - Menu consistente em rotas independentes; navegação por teclado, foco e contraste; experiência mobile-first e desktop responsiva. Animações leves, respeitando reduced motion e sem prejudicar leitura, interação ou carregamento.
 - Validar jornada visitante → WhatsApp, descoberta de evento, álbum, projeto e /vagas, em celular e computador; validar estados sem conteúdo. Não considerar esses critérios implementados apenas por estarem documentados.
 
-## Etapas restantes
+## Etapa 2/6: eventos e participação
+
+Aprovada pelo solicitante em 04/12/2026, com refinamento da chamada de palestras na mesma data.
+
+| Nº | Tema | Escolha aprovada |
+| --- | --- | --- |
+| 1 | Eventos divulgados | B: Eventos próprios e de comunidades parceiras |
+| 2 | Inscrições | B: WhatsApp ou plataformas externas de inscrição |
+| 3 | Sugestões de eventos | B: Formulário público simples e WhatsApp |
+| 4 | Propostas de palestras | B: Formulário dedicado para interessados em palestrar; a proposta pode originar um novo evento |
+| 5 | Visualização da agenda | B: Lista e calendário mensal |
+| 6 | Histórico | A: Preservar todos os eventos realizados |
+| 7 | Confirmação de presença | A: Não implementar no site |
+| 8 | Divulgação | B: Botões de compartilhamento e adição ao calendário pessoal |
+| 9 | Eventos recorrentes | B: Permitir duplicar eventos anteriores |
+| 10 | Tipos de eventos | C: Categorias personalizáveis pelos organizadores, incluindo meetups, palestras, workshops, hackathons, grupos de estudo e encontros informais |
+| 11 | Eventos pagos | B: Permitir eventos gratuitos e pagos, com pagamento externo |
+| 12 | Página de evento | C: Informações completas, programação, palestrantes, localização, inscrição, compartilhamento, galeria vinculada, materiais e histórico pós-evento |
+
+### Implicações e aceite
+
+- Publicar eventos oficiais ou de comunidades parceiras identificadas; agenda pública em lista e calendário mensal, fuso America/Sao_Paulo; histórico completo dos eventos realizados, mesmo sem fotos, com URL preservada e ressalvas de privacidade.
+- Inscrição por WhatsApp/plataforma externa e pagamento exclusivamente externo. Sem RSVP, lista de presença, check-in, venda de ingressos ou checkout próprios.
+- Formulário simples de sugestão de evento e alternativa pelo WhatsApp. Formulário dedicado de palestra, sempre aberto, sem depender de evento previamente marcado. Priorizar a chamada “Sua palestra pode ser o nosso próximo evento.”, com benefício coletivo, redução de barreiras e CTA “Quero compartilhar minha ideia”. O texto é uma proposta editorial derivada do refinamento solicitado; não é aprovação automática de evento.
+- Propostas são privadas, sem conta de visitante. Organizadores avaliam tema, formato, público e disponibilidade; podem contatar o proponente e criar rascunho de novo evento associado à proposta, ou aproveitar a ideia em evento existente, mediante acordo. Não publicar contato, submissão ou promessa de realização automaticamente.
+- Categorias personalizáveis; duplicação de evento como novo rascunho, sem copiar datas, slug, inscrições ou resultados como se fossem da nova edição. Sem recorrência automática.
+- Detalhe completo, compartilhamento iniciado pelo visitante e .ics; galeria, materiais e retrospectiva pós-evento quando disponíveis. Nenhuma automação de mensagens de WhatsApp.
+
+O detalhamento técnico e editorial em [product.md](product.md) é proposta de implementação, não código entregue. A galeria será detalhada na etapa 3.
+
+## Acompanhamento das etapas
 
 | Etapa | Tema | Status |
 | --- | --- | --- |
 | 1 | Identidade e experiência | Aprovada |
-| 2 | Eventos e participação | A decidir |
+| 2 | Eventos e participação | Aprovada |
 | 3 | Galeria e memória | A decidir |
 | 4 | Projetos e ecossistema | A decidir |
 | 5 | Administração e governança | A decidir |
