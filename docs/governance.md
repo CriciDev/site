@@ -62,6 +62,10 @@ Versionar conteúdo editorial e configurações não secretas, permitir compara�
 
 Exibir apoiadores institucionais e patrocinadores com identificação transparente, autorização de uso de marca, links e vigência quando pertinente. Sem publicidade invasiva, cobrança pela entrada no diretório gratuito, rastreamento comercial de visitantes ou plataforma de gestão de contratos/cotas. Separar parceria, listagem gratuita, apoio e patrocínio.
 
+## Operação e credenciais
+
+SMTP administrável por administrador, com senha protegida e não recuperável pelo painel, chave externa ao banco e logs/versionamento sem segredo. Storage e OAuth usam segredos externos. Backups diários com cópia externa cifrada/protegida e acesso restrito; restaurar em ambiente isolado, reaplicar exclusões válidas e verificar integridade antes de reabrir acesso. Retenção dos backups e destino externo devem integrar a política aprovada. A homologação com membros voluntários não envolve contas, perfis ou importação de dados do WhatsApp.
+
 ## Pendências antes do lançamento
 
-Confirmar domínio e e-mail oficiais; convite WhatsApp; responsáveis e política de conduta; autorização de imagem e procedimento de remoção; política e retenção de analytics; infraestrutura de mídia e backups; papéis administrativos e autenticação. Não inventar pessoa jurídica responsável ou prazos legais. Decisões aprovadas devem ser datadas e registradas em documentação ou ADR.
+Confirmar domínio e e-mail oficiais; convite WhatsApp; responsáveis e política de conduta; autorização de imagem e procedimento de remoção; política e retenção de analytics; configuração efetiva local/S3/R2, SMTP, Coolify, destino externo de backup e prazos; lista de IDs GitHub e responsáveis por papéis/denúncias. As decisões arquiteturais estão aprovadas, mas os valores/credenciais reais e o texto final das políticas ainda precisam de validação. Não inventar pessoa jurídica responsável ou prazos legais. Decisões aprovadas devem ser datadas e registradas em documentação ou ADR.

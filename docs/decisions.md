@@ -163,6 +163,44 @@ Não implementar conta/perfil de participante, diretório de membros, painel de 
 
 A matriz de papéis, estados, sugestões de prazos operacionais e detalhes de arquitetura dos documentos de produto, governança e arquitetura são propostas de implementação, não decisões adicionais implicitamente aprovadas. Infraestrutura, e-mail e cadência de tarefas serão detalhados na etapa 6. Nenhum código novo foi entregue.
 
+## Etapa 6/6: infraestrutura e implementação
+
+Aprovada pelo solicitante em 04/12/2026.
+
+| Nº | Tema | Escolha aprovada |
+| --- | --- | --- |
+| 1 | Stack | A: Preservar Go, templ, HTMX e SQLite |
+| 2 | Armazenamento | C: Configurável, com suporte local e S3/R2 |
+| 3 | Hospedagem | B: Docker com gerenciamento pelo Coolify |
+| 4 | Analytics | A: Preservar e aprimorar o sistema próprio existente |
+| 5 | E-mail | A: SMTP configurável no painel, com credenciais protegidas |
+| 6 | GitHub público | A: Atualização diária |
+| 7 | Backups | C: Backup diário automatizado, cópia externa e testes periódicos de restauração |
+| 8 | SEO/GEO | B: SEO técnico, dados estruturados, posicionamento regional e otimização para mecanismos de respostas por IA |
+| 9 | Upload | C: Limites configuráveis pelo administrador, com padrões seguros e proteção de recursos |
+| 10 | Licença | A: Preservar MIT |
+| 11 | Qualidade e CI/CD | A: Manter somente as verificações existentes |
+| 12 | Implementação | B: Progressivamente por módulos, com testes e validação a cada entrega |
+| 13 | Homologação | C: Testes automatizados, validação técnica, UX mobile/desktop, testes manuais de fluxos críticos e homologação com membros antes da publicação |
+| 14 | Agentes | B: Orquestrador, agentes especializados por módulo, tarefas pequenas e revisão antes de integrar |
+
+### Implicações e aceite
+
+- Preservar monólito Go, templ, HTMX, SQLite e licença MIT; não substituir stack, banco, licença ou reescrever o projeto.
+- Dois backends de armazenamento implementados e testados: local persistente e S3 compatível (inclusive R2). Configurar backend e conexões com segurança, sem presumir credenciais, conta ou contratação. Fotos e PDFs sob controle do site; vídeos apenas externos. Troca de backend não pode abandonar arquivos existentes: migração explícita, verificação, recuperação e rollback.
+- Implantação por Docker/Coolify, com volumes persistentes, HTTPS, health check e procedimento de upgrade/rollback. Não contratar serviços nem publicar produção sem aprovação. SQLite exige operação com um escritor/instância conforme arquitetura e recuperação consistente.
+- SMTP configurável pelo administrador: host, porta, remetente, TLS, autenticação e teste controlado. Esta decisão é exceção explícita à regra anterior que mantinha SMTP exclusivamente na infraestrutura: senha protegida, cifrada em repouso por chave de bootstrap fora do banco; nunca devolvida em claro, versionada, registrada ou exportada em logs. Segredos OAuth e chave de cifragem continuam fora do CMS. A outbox mantém solicitação quando envio falhar.
+- Consultar dados públicos GitHub uma vez por dia, com cache persistente, timestamp, retry limitado em falha e último snapshot válido. Sem webhooks, atualização horária ou ação de escrita.
+- Aprimorar analytics existentes, preservando dados válidos e distinguindo pageview/sessão/clique de ingresso real no grupo; minimização, retenção configurável, antispam e dashboard agregado.
+- Backups diários consistentes do SQLite, mídias/manifesto, revisões e configurações necessárias, com cópia externa protegida; testar restauração periodicamente em ambiente isolado, inclusive chaves/segredos por procedimento separado e aplicação de exclusões. Destino externo, janela, prazo e periodicidade exata dos testes são parâmetros operacionais a aprovar; não fingir backup/restore executado.
+- Limites de upload configuráveis para fotos/PDFs, com valores iniciais e tetos técnicos seguros, limites totais, concorrência, validação, quarentena e processamento de imagens. Nunca aceitar upload de vídeo. Ajuste administrativo não elimina proteção de recursos.
+- SEO/GEO: páginas SSR, URL estável, metadata, sitemap, robots, schema.org apropriado e factual, conteúdo claro sobre a comunidade e região, fontes e autoria; não prometer ranking, citação ou inclusão por IA, nem criar páginas regionais fictícias.
+- Qualidade: manter make check (fmt, vet, testes Go, build), teste JS existente via node --test assets/js/analytics.test.js, templ generate quando alterar templates, Docker build pertinente e workflow existente. A escolha A substitui propostas anteriores de novos hooks, linters, format-check, ferramentas de CI/CD ou migração de runner. Não criar/remover/habilitar/disparar workflows manualmente nem configurar outro CI como parte desta evolução. Novos testes de funcionalidades são obrigatórios dentro das ferramentas existentes; não significa limitar a cobertura ao código antigo. Avaliar execução/custos do workflow existente com mantenedores antes de abrir PR ou integrar.
+- Orquestrar entrega incremental com pequenos lotes, contratos comuns, migrações coordenadas, testes e revisão antes de integração. Homologação técnica e de UX em mobile e desktop, fluxos críticos manuais e piloto com membros antes de publicar. Sem cadastro de membros: homologação é participação voluntária externa, não novo módulo.
+- Nenhuma nova decisão reabre perfis de participantes, login Google, integração de identidade/vagas, presença/check-in, chat/fórum ou álbuns independentes.
+
+Consulte [arquitetura](architecture.md), [operação](operations.md), [roadmap](roadmap.md) e [guia de implementação](implementation.md). Valores iniciais de limites, política de retenção, periodicidade de restauração e detalhes de operação são propostas a confirmar, não aprovações implícitas.
+
 ## Acompanhamento das etapas
 
 | Etapa | Tema | Status |
@@ -172,6 +210,6 @@ A matriz de papéis, estados, sugestões de prazos operacionais e detalhes de ar
 | 3 | Galeria e memória | Aprovada |
 | 4 | Projetos e ecossistema | Aprovada |
 | 5 | Administração e governança | Aprovada |
-| 6 | Infraestrutura e implementação | A decidir |
+| 6 | Infraestrutura e implementação | Aprovada |
 
-Opções de etapas posteriores em outros documentos continuam propostas até aprovação expressa. Não implementar cadastro geral de membros nem vagas locais.
+Planejamento de produto: 6 de 6 etapas aprovadas (68 escolhas registradas). Isso não equivale a aprovação de publicação ou implementação concluída. Parâmetros operacionais e textos de políticas ainda dependem de confirmação dos responsáveis. Não implementar cadastro de membros nem vagas locais. A decisão mais recente prevalece quando especificações históricas divergem.

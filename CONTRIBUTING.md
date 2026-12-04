@@ -6,7 +6,7 @@ O WhatsApp é a base da comunidade; use o convite publicado na home oficial para
 
 ## Código
 
-Leia README, AGENTS, marca.md e docs/product.md. Discuta mudanças maiores no grupo/issue do repositório oficial. Faça branch pequena com escopo, use os comandos reais do README e preserve Go/templ/HTMX, CSS camelCase e MIT. Se editar .templ, rode templ generate; execute make check e node --test assets/js/analytics.test.js; verifique Docker quando aplicável. Registre o que foi testado e limitações. PR com propósito, mudança, screenshots quando visual, testes e pendências; não inclua segredos, banco local ou dados de participantes. Evite acionar CI pago sem aprovação. Contribuição ao upstream segue revisão da comunidade; este fork não substitui o oficial.
+Leia README, AGENTS, marca.md e docs/product.md. Discuta mudanças maiores no grupo/issue do repositório oficial. Faça branch pequena com escopo, use os comandos reais do README e preserve Go/templ/HTMX, CSS camelCase e MIT. Se editar .templ, rode templ generate; execute make check e node --test assets/js/analytics.test.js; verifique Docker quando aplicável. Registre o que foi testado e limitações. PR com propósito, mudança, screenshots quando visual, testes e pendências; não inclua segredos, banco local ou dados de participantes. A etapa 6 aprovou manter apenas verificações existentes. Inclua testes Go/JS para novos comportamentos, sem adicionar hooks, linters ou novo CI/CD. Preserve o workflow existente e alinhe integração com mantenedores; PRs e push na main têm gatilhos automáticos. Contribuição ao upstream segue revisão da comunidade; este fork não substitui o oficial.
 
 ## Eventos, mídia e conteúdo
 
