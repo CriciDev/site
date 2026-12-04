@@ -1,6 +1,6 @@
 # Produto: Criciúma Devs, extensão digital da comunidade
 
-Elaborado em 04/12/2026. Status: diretrizes de produto confirmadas e funcionalidades complementares propostas, não implementadas. As etapas 1 a 4 de 6 estão aprovadas; consulte [registro de decisões](decisions.md). Consulte [diagnóstico](audit-2026-12-04.md) e [marca](../marca.md).
+Elaborado em 04/12/2026. Status: diretrizes de produto confirmadas e funcionalidades complementares propostas, não implementadas. As etapas 1 a 5 de 6 estão aprovadas; consulte [registro de decisões](decisions.md). Consulte [diagnóstico](audit-2026-12-04.md) e [marca](../marca.md).
 
 ## Direção confirmada
 
@@ -12,7 +12,7 @@ Preservar o posicionamento “Código, gente e Criciúma.”, a marca escura com
 
 ## Identidade e experiência aprovadas (etapa 1)
 
-Preservar a identidade atual e aprimorar o design: tema exclusivamente escuro, interface em português brasileiro, moderna, interativa e com personalidade dev; animações sutis e acessíveis. Site totalmente público, sem cadastro de membros, inclusive opcional. Páginas independentes com menu principal consistente e home dinâmica com próximos eventos, fotos, projetos e novidades editoriais. Mobile-first com adaptação a computadores. A autenticação administrativa permanece separada do acesso público. A decisão é detalhada em [decisions.md](decisions.md).
+Preservar a identidade atual e aprimorar o design: tema exclusivamente escuro, interface em português brasileiro, moderna, interativa e com personalidade dev; animações sutis e acessíveis. Site totalmente público, sem cadastro de membros, inclusive opcional. Páginas independentes com menu principal consistente e home dinâmica com próximos eventos, fotos, projetos e novidades editoriais. Mobile-first com adaptação a computadores. A autenticação administrativa permanece separada do acesso público e é exclusiva pelo GitHub autorizado. Perfis de participantes, contas públicas, login Google e integração de identidade com vagas foram explicitamente excluídos do escopo atual na etapa 5. A decisão é detalhada em [decisions.md](decisions.md).
 
 ## Jornadas
 
@@ -51,8 +51,12 @@ Menu principal enxuto: Eventos, Galeria, Projetos, Vagas, Sobre; CTA amarelo “
 | /sobre | Propósito, história, como participar, mantenedores e contribuidores |
 | /apoie | Espaços, palestrantes, parceiros, apoio e contato |
 | /contato | Canais oficiais e sugestões |
-| /conduta e /privacidade | Políticas publicadas após revisão |
-| /admin | Administração protegida; sem conta para público geral |
+| /conduta e /privacidade | Código de conduta e política de privacidade/retenção públicos, após revisão |
+| /conduta/denunciar | Formulário privado de denúncia, sem conta pública |
+| /privacidade/solicitar | Canal privado de exercício de direitos e remoção (rota proposta) |
+| /admin | Dashboard e CMS, exclusivamente GitHub OAuth autorizado |
+| /admin/solicitacoes | Central unificada com atribuição, prioridades, comentários e visibilidade por permissão |
+| /admin/aprovacoes | Revisão editorial e publicação conforme autorização |
 | /conhecimento | Biblioteca curada: materiais de eventos, artigos, tutoriais, PDFs e links |
 | /ecossistema | Diretório regional gratuito e curado: empresas, instituições, cursos, iniciativas e comunidades parceiras |
 | /colaboradores | Mantenedores e colaboradores autorizados, contribuições e links opcionais |
@@ -95,7 +99,7 @@ CTA leva ao formulário dedicado /eventos/palestrar. Benefício coletivo antes d
 
 Campos mínimos propostos: nome, um contato privado (email ou WhatsApp), título/tema provisório e breve descrição do que pretende compartilhar. Experiência, público, formato, duração, disponibilidade e links opcionais; não exigir slides, currículo ou GitHub. CTA final “Enviar minha ideia”. Aviso de privacidade, validação, antispam, confirmação de recebimento. Sugestão de microcopy de sucesso: “Ideia recebida! Vamos analisar sua proposta e entrar em contato se pudermos organizar um encontro juntos.” Não prometer prazo, evento ou aprovação.
 
-Fluxo proposto: recebida → em avaliação → alinhamento com proponente → aprovada para planejamento ou encerrada. Organizadores podem criar evento em rascunho vinculado à proposta, combinar propostas ou associar a um evento existente. Publicação exige revisão e confirmação das informações, inclusive autorização de nome/imagem do palestrante. Proposta e contatos nunca são públicos. Não há candidatura obrigatória a evento existente. Gestão de permissões e operação administrativa serão detalhadas na etapa 5.
+Fluxo proposto: recebida → em avaliação → alinhamento com proponente → aprovada para planejamento ou encerrada. Organizadores podem criar evento em rascunho vinculado à proposta, combinar propostas ou associar a um evento existente. Publicação exige revisão e confirmação das informações, inclusive autorização de nome/imagem do palestrante. Proposta e contatos nunca são públicos. Não há candidatura obrigatória a evento existente. Gestão de permissões e operação administrativa seguem a etapa 5 e a matriz proposta em governance.md.
 
 **Administração:** rascunho → publicado → realizado/cancelado; duplicar evento como novo rascunho com nova identidade e confirmação de data, local e programação; não copiar resultados, registros de presença ou galeria como se pertencessem à nova edição. Sem geração automática de recorrências. Categorias desativadas permanecem no histórico. Registrar alterações de estado e manter acesso público apenas a eventos publicados ou históricos.
 
@@ -105,7 +109,7 @@ Fluxo proposto: recebida → em avaliação → alinhamento com proponente → a
 
 **Mídias:** fotografias gerenciadas e publicadas pelo site; armazenamento físico/provedor ainda a decidir na etapa 6. Vídeos exclusivamente por links externos autorizados; não hospedar nem transcodificar arquivos de vídeo. Exibir título, miniatura ou alternativa segura, descrição, data, créditos e origem; sem autoplay. Se o vídeo externo deixar de estar disponível, mostrar estado apropriado e permitir revisão administrativa. Não importar conteúdo do WhatsApp automaticamente.
 
-**Envio de registros:** formulário público /galeria/enviar e envio pelo WhatsApp. Campos propostos: nome e um contato privado, foto(s) ou URL externa de vídeo, data/contexto, evento opcional, legenda, crédito e declarações de direitos/autorizações. Sem cadastro de membro. Explicitar que autorização de publicação não equivale a autorização de download ou uso promocional. O envio não garante publicação; registrar recebimento e enviar à fila privada. Organizador pode inserir no mesmo fluxo os registros recebidos pelo WhatsApp, com atribuição. Revisar, corrigir metadata, aprovar/rejeitar, publicar/despublicar, remover e preservar trilha administrativa; nunca publicar nome/contato privado por padrão. Limites de arquivos e política de retenção de submissões privadas pendentes.
+**Envio de registros:** formulário público /galeria/enviar e envio pelo WhatsApp. Campos propostos: nome e um contato privado, foto(s) ou URL externa de vídeo, data/contexto, evento opcional, legenda, crédito e declarações de direitos/autorizações. Sem cadastro de membro. Explicitar que autorização de publicação não equivale a autorização de download ou uso promocional. O envio não garante publicação; registrar recebimento e enviar à fila privada. Organizador pode inserir no mesmo fluxo os registros recebidos pelo WhatsApp, com atribuição. Revisar, corrigir metadata, aprovar/rejeitar, publicar/despublicar, remover e preservar trilha administrativa; nunca publicar nome/contato privado por padrão. Limites de arquivos serão definidos na etapa 6; retenção por categoria é configurável conforme etapa 5, com valores iniciais ainda sujeitos à revisão.
 
 **Visualização:** grade responsiva, carregamento incremental, dimensões e miniaturas otimizadas, ampliação de foto com teclado, foco, Escape e navegação anterior/próxima no contexto atual (galeria filtrada ou evento). Alternativa sem JS por página individual. Links permanentes de mídia, descrição e alt; créditos gerais do evento e por mídia quando disponíveis. Botão para ver outras fotos do evento, quando vinculadas.
 
@@ -171,11 +175,30 @@ Exibir links em destaque, sem formulário, busca, lista vazia de vagas, cadastro
 
 ### Apoio, sobre e contato
 
-História e propósito; instruções de entrada no grupo; código de conduta; mantenedores e colaboradores autorizados; espaços para encontros; palestrantes e voluntários; empresas/instituições que apoiam; canais oficiais centralizados. Logotipos reais com autorização, sem vender posição ou confundir parceria com endosso. Links de WhatsApp e e-mail devem ser confirmados antes de publicar. Formulário de sugestão opcional, com limite de abuso e confirmação explícita.
+História e propósito; instruções de entrada no grupo; código de conduta; mantenedores e colaboradores autorizados; espaços para encontros; palestrantes e voluntários; empresas/instituições que apoiam; canais oficiais centralizados. Apoiadores institucionais e patrocinadores são exibidos de forma transparente, com tipo de apoio, período quando pertinente, logotipos e links autorizados; não confundir listagem gratuita, parceria, patrocínio ou endosso. Sem publicidade invasiva, cobrança pela inclusão no diretório, gestão de cotas ou checkout de patrocínio. Links de WhatsApp e e-mail devem ser confirmados antes de publicar. Formulário de sugestão opcional, com limite de abuso e confirmação explícita.
 
-### Administração
+### Administração e governança (etapa 5 aprovada)
 
-Proposta de painel leve para responsáveis designados: eventos, galeria, fila de submissões, materiais, projetos oficiais, propostas de projeto, diretórios do ecossistema, conhecimento, colaboradores, parceiros, canais oficiais, conteúdo de páginas e solicitações de remoção. Rascunho, preview, publicação/despublicação, ordenação, registro básico de alterações, gestão de permissões; conta apenas administrativa. Não exigir painel enorme: priorizar rotina de cadastrar evento, aprovar e publicar registros da galeria e editar um link. Indicadores agregados de acesso/CTA/eventos publicados apenas se úteis, respeitando privacidade.
+**Painel:** dashboard responsivo em pt-BR e tema escuro, gestão de eventos/categorias/programação/palestras, galeria e moderação, projetos/repositórios, empresas, instituições, comunidades parceiras, biblioteca, colaboradores editoriais, retrospectivas, apoiadores, páginas/textos, configurações, usuários administrativos, aprovações, histórico e analytics. A central de solicitações é o ponto de entrada do trabalho cotidiano. Sem editor visual genérico ou cadastro público.
+
+**Acesso:** exclusivamente login GitHub por responsáveis previamente autorizados. Identidade do GitHub validada por ID estável, não somente nome de usuário/e-mail. Administrador, organizador e editor são os três papéis predefinidos; matriz operacional proposta em governance.md. Conta não autorizada não entra no painel nem gera cadastro automaticamente. Autorização por ação no servidor, não por ocultação visual. Somente administradores podem gerenciar papéis e configurações críticas. Revogar acesso e sessões ao desligar responsável; bootstrap seguro documentado. Visitante continua sem login inclusive para sugerir eventos, palestras, projetos, enviar mídia ou denunciar. Não implementar perfil de participante, painel de membros, login Google ou integração de contas com vagas. Reconhecimento editorial de colaboradores não gera conta.
+
+**Aprovações:** editor cria rascunho e envia para revisão quando não possui permissão de publicação; usuários autorizados podem publicar diretamente conteúdo de seu escopo, com trilha de auditoria. Submissões públicas sempre privadas até aprovação explícita. Estados editoriais propostos: rascunho, em revisão, publicado, despublicado/arquivado. Manter revisão publicada anterior durante edição, e preview administrativo protegido. Rejeições/devoluções têm motivo interno. Aprovar proposta não equivale a publicar automaticamente o conteúdo derivado. A administração pode corrigir conteúdo, despublicar e restaurar uma revisão autorizada.
+
+**Central de solicitações:** visão unificada de sugestões de evento, propostas de palestras, propostas de projeto, envios de mídia, pedidos de atualização/remoção e denúncias; outras solicitações de contato quando habilitadas. Filtros por tipo, estado, prioridade, responsável, data e pendências; permissões aplicadas também a busca, detalhes, contadores, notificações e resultados. Estados operacionais propostos: recebida, em triagem, em análise, aguardando retorno, aprovada/encaminhada, encerrada/rejeitada. Atribuição e reatribuição, prioridade, comentários internos com autor/data, histórico de alterações, vínculo a rascunho/conteúdo originado. Não confundir estado da solicitação com estado editorial. Dados de contato e comentários nunca públicos. Denúncias e direitos de privacidade exigem restrição adicional por categoria e responsável autorizado; conflitos de interesse devem ser tratados sem conceder acesso indiscriminado à equipe.
+
+**Código de conduta e denúncias:** página pública aplicável aos projetos, eventos e comunidade. Formulário sem conta, relato privado, contato opcional quando adequado, referência/contexto e aviso de privacidade. Não exigir identidade do GitHub ou WhatsApp. Confirmação de recebimento discreta, sem revelar informação a terceiros; acompanhamento exclusivamente administrativo, sem página pública de casos. Responsáveis designados analisam, protegem denunciante e encaminham conforme política. Não automatizar punições, vigiar o grupo ou divulgar denúncias. Texto definitivo e fluxo de resposta precisam ser validados pelos mantenedores. Não prometer anonimato absoluto ou prazo de resolução não definido.
+
+**Configurações:** editar no painel links públicos e convite WhatsApp, contatos, textos, parceiros/apoio e parâmetros funcionais definidos (por exemplo categorias, política de retenção e limites permitidos). Validação, preview quando pertinente e versão das alterações. Não criar editor arbitrário de código/CSS, alterar a marca por configuração ou exibir credenciais. Segredos OAuth/SMTP, conexão de banco, storage e bootstrap ficam em configuração segura de infraestrutura; somente dados não secretos necessários à operação editorial são editáveis. Alterações críticas restritas a administrador.
+
+**Histórico e versões:** registrar autor, data, ação, estado e motivo quando pertinente; guardar versões do conteúdo editorial para comparar, pré-visualizar e restaurar. Restaurar gera uma nova revisão, preserva a trilha e respeita as permissões e revisão da publicação; não sobrescrever silenciosamente a versão atual. Evitar restauração de dados pessoais excluídos, mídias removidas, links revogados ou conteúdo cuja autorização expirou. Revisões antigas e backups devem obedecer à política de privacidade; não armazenar tokens, segredos, relatos sensíveis ou contatos privados em versões de páginas. Histórico administrativo sensível fica restrito.
+
+**Retenção:** política por categoria de dado, administrável por pessoa autorizada, com finalidade, prazo/gatilho, exceções justificadas e rotina auditável de descarte/anonimização. Preservar acervo público histórico legítimo; não guardar dados de contato, solicitações encerradas, rejeitadas, denúncias, quarentena e analytics indefinidamente por padrão. Valores iniciais e política pública devem ser aprovados antes da produção. Exclusões propagam-se a derivados, cache, versões e recuperação de backup quando sob controle do sistema.
+
+**Indicadores:** acessos/sessões conforme metodologia, páginas populares, cliques para WhatsApp, quantidade e situação de eventos, projetos e solicitações autorizadas. Filtros simples de período e categoria são propostas de UX; números vêm de dados reais, com origem, período e distinção entre clique e adesão ao grupo. Não criar ranking de pessoas, monitoramento de conversas, exportações de dados privados ou analytics avançado como requisito. Exibir contagem de solicitações sem revelar existência/quantidade de denúncias restritas a pessoas sem autorização.
+
+**Notificações:** nova solicitação gera indicação no painel e e-mail aos responsáveis autorizados por categoria. Mensagem mínima com referência e link para painel protegido; sem texto do relato, nome de denunciante, contato, anexos ou dados sensíveis. Estado de leitura no painel e entrega/falha/retry interno para e-mail, sem duplicatas indevidas. Falha no e-mail não perde a solicitação nem bloqueia o envio público. Provedor SMTP e operação na etapa 6. Sem notificações automáticas pelo WhatsApp.
+
 
 ## Complementos sugeridos, sujeitos a priorização
 

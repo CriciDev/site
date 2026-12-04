@@ -20,6 +20,10 @@ Compartilhe uma ideia pelo WhatsApp ou, quando disponível, pelo formulário pú
 
 Empresas de tecnologia da região podem ser listadas gratuitamente após revisão, sem que isso implique parceria ou patrocínio. Sugira instituições, cursos, iniciativas, comunidades parceiras, artigos, tutoriais e materiais com fontes oficiais e autoria. Mantenedores avaliam e publicam. A comunidade não exige cadastro.
 
+## Administração e conduta
+
+Acesso administrativo é exclusivo via GitHub, mediante autorização prévia pelos mantenedores. Organizador e editor têm permissões fixas; publicações e solicitações seguem revisão conforme papel. Não há login de participantes, perfis públicos autogerenciados ou integração de contas com vagas. Após disponibilização do código de conduta, use o canal privado indicado no site para denúncias; não exponha relatos, dados pessoais ou solicitações privadas em issues ou no grupo.
+
 ## Projeto de vagas
 
 O site não implementa vagas. Contribua diretamente nos projetos separados:

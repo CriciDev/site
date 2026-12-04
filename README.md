@@ -14,12 +14,14 @@ A etapa 3 aprovou galeria cronológica única, fotografias e vídeos externos, e
 
 A etapa 4 aprovou catálogo somente de projetos oficiais, propostas públicas moderadas, informações públicas do GitHub com issues e atividade, reconhecimento de colaboradores, diretórios gratuitos e curados de empresas/instituições/comunidades parceiras e biblioteca de conhecimento. Sem cadastro de membros; colaboração pelo WhatsApp e GitHub.
 
+A etapa 5 aprovou administração completa, autenticação exclusiva pelo GitHub para responsáveis autorizados, três papéis fixos, central unificada, aprovações, notificações no painel/e-mail, configurações funcionais, apoiadores, código de conduta com denúncias privadas, retenção configurável, versionamento e indicadores. Perfis de participantes, cadastro público, login Google e integração de identidade com vagas ficam fora do escopo atual.
+
 **Estado atual:** landing page e analytics próprios. As novas páginas e fluxos descritos na documentação são requisitos de evolução, ainda não implementados.
 
 ## Documentação de produto
 
 - [Visão, escopo e experiência](docs/product.md)
-- [Decisões aprovadas e pendentes](docs/decisions.md) (etapas 1 a 4/6 aprovadas)
+- [Decisões aprovadas e pendentes](docs/decisions.md) (etapas 1 a 5/6 aprovadas)
 - [Arquitetura e requisitos técnicos](docs/architecture.md)
 - [Roadmap e critérios de aceite](docs/roadmap.md)
 - [Governança, conteúdo e privacidade](docs/governance.md)

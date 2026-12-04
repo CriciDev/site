@@ -127,7 +127,41 @@ Aprovada pelo solicitante em 04/12/2026.
 - Apresentar mantenedores e colaboradores autorizados, com nome público, contribuições, avatar autorizado e links profissionais opcionais, sem diretório geral de membros ou cadastro público. Solicitações de atualização/remoção por canal oficial.
 - Projetos exibem como e onde ajudar, com CTAs claros para issues/repositórios ou WhatsApp. O formulário de propostas serve para novas iniciativas; não criar sistema paralelo de recrutamento de colaboradores.
 
-Os detalhes de integração, critérios de aprovação, permissões, cache e infraestrutura são propostas técnicas, a validar nas etapas 5 e 6.
+Os detalhes de aprovação e permissões são especificados na etapa 5; integração, cache e infraestrutura permanecem sujeitos à etapa 6.
+
+## Etapa 5/6: administração e governança
+
+Aprovada pelo solicitante em 04/12/2026. A possibilidade de perfis de participantes e login Google foi discutida, mas explicitamente retirada do escopo atual na mesma data. Prevalecem acesso público sem cadastro de membros e autenticação exclusivamente administrativa pelo GitHub.
+
+| Nº | Tema | Escolha aprovada |
+| --- | --- | --- |
+| 1 | Painel administrativo | B: Completo, com dashboard, gerenciamento de conteúdo e central de aprovações |
+| 2 | Autenticação administrativa | B: Exclusivamente login pelo GitHub, mediante autorização prévia |
+| 3 | Permissões | B: Administrador, organizador e editor, com permissões predefinidas |
+| 4 | Aprovação | B: Publicação direta por usuários autorizados; demais conteúdos passam por revisão |
+| 5 | Central de solicitações | C: Central unificada com atribuição de responsáveis, prioridades e comentários internos |
+| 6 | Configurações | B: Links, contatos, textos, parceiros e configurações funcionais editáveis no painel |
+| 7 | Patrocinadores e apoiadores | B: Exibir apoiadores institucionais e patrocinadores, sem publicidade invasiva |
+| 8 | Código de conduta | C: Código de conduta público, com formulário privado para denúncias e acompanhamento administrativo |
+| 9 | Retenção | C: Prazos configuráveis por categoria de dados, com política de retenção e exclusão |
+| 10 | Histórico | C: Histórico completo com versionamento e restauração de conteúdos |
+| 11 | Indicadores | B: Acessos, páginas populares, cliques no WhatsApp, eventos, projetos e solicitações |
+| 12 | Notificações | B: Notificações no painel e por e-mail para novas solicitações |
+
+### Escopo de identidade confirmado
+
+Não implementar conta/perfil de participante, diretório de membros, painel de usuário, login Google, cadastro público, vinculação de contas ou integração de identidade com vagas. A página editorial de mantenedores e colaboradores autorizados da etapa 4 permanece: reconhecimento editorial não equivale a cadastro de membro. A eventual ideia de perfis e vinculação com vagas é item futuro não aprovado para execução; requer nova decisão explícita, revisão de privacidade e contrato entre projetos independentes. A página /vagas continua apenas “Em construção”, com links para os repositórios originais.
+
+### Implicações e aceite
+
+- GitHub OAuth somente na administração, com lista de identidades previamente autorizadas pelo identificador estável do GitHub e três papéis fixos. Nenhum auto provisionamento público, senha local, login Google ou promoção de acesso por pertencer a organização. Revogação de sessões e autorização sempre no servidor.
+- Dashboard/CMS de todos os conteúdos aprovados nas etapas 1 a 4; publicação direta somente quando o papel permitir; submissões públicas sempre moderadas. Central unificada de solicitações e aprovações, com categorias, responsável, prioridade, status, comentários internos, histórico e vínculo a conteúdo originado. Denúncias e privacidade têm visibilidade restrita, inclusive nas contagens, notificações, buscas e exportações.
+- Configurações funcionais e editoriais pelo painel; segredos, bootstrap, infraestrutura e identidade visual fora do CMS. Apoiadores e patrocinadores identificados, sem cobrança por inclusão no diretório, anúncios invasivos ou gestão comercial de contratos.
+- Código de conduta público para comunidade, projetos e eventos; formulário de denúncia privado sem cadastro, acompanhamento administrativo, proteção do denunciante e tratamento de conflitos de interesse. Revisão do texto e indicação de responsáveis antes de lançamento.
+- Retenção configurável por categoria, rotina de exclusão/anonimização, exceções justificadas e registro de execução. Preservar acervo público legítimo, sem estender retenção indefinida a contatos, denúncias, quarentena, analytics ou backups. Versionamento e restauração como nova revisão, sem republicar dados removidos ou mídias com autorização revogada.
+- Indicadores de acessos, páginas, cliques para WhatsApp, eventos, projetos e solicitações. Cliques não medem ingresso no grupo, presença ou candidatura. Notificações no painel e e-mail para novas solicitações, com informação mínima, link protegido, destinatários autorizados e tratamento de falha. Sem automação de WhatsApp.
+
+A matriz de papéis, estados, sugestões de prazos operacionais e detalhes de arquitetura dos documentos de produto, governança e arquitetura são propostas de implementação, não decisões adicionais implicitamente aprovadas. Infraestrutura, e-mail e cadência de tarefas serão detalhados na etapa 6. Nenhum código novo foi entregue.
 
 ## Acompanhamento das etapas
 
@@ -137,7 +171,7 @@ Os detalhes de integração, critérios de aprovação, permissões, cache e inf
 | 2 | Eventos e participação | Aprovada |
 | 3 | Galeria e memória | Aprovada |
 | 4 | Projetos e ecossistema | Aprovada |
-| 5 | Administração e governança | A decidir |
+| 5 | Administração e governança | Aprovada |
 | 6 | Infraestrutura e implementação | A decidir |
 
 Opções de etapas posteriores em outros documentos continuam propostas até aprovação expressa. Não implementar cadastro geral de membros nem vagas locais.

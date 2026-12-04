@@ -8,14 +8,29 @@ WhatsApp é o canal principal. Não espelhar conversas, números, contatos, list
 
 Código de conduta a aprovar: respeito, inclusão, tolerância zero a assédio, discriminação, ameaças e spam; colaboração construtiva; canal privado de denúncia; triagem por responsável designado, decisão e possibilidade de revisão, sem expor denunciante. Casos do grupo seguem governança dos responsáveis do WhatsApp, não uma plataforma de moderação paralela.
 
-## Papéis propostos
+## Papéis e autorização (etapa 5)
 
-- Mantenedor: usuários administrativos, configurações, publicação, exclusão e resposta a incidentes.
-- Editor/organizador: prepara eventos, registros da galeria, projetos e materiais; publicação conforme permissão.
-- Revisor: confere exatidão, direitos, segurança, links e pedidos de remoção.
-- Visitante/membro: lê site sem login, participa pelo grupo, propõe conteúdo através de canais oficiais.
+Três papéis administrativos fixos, exclusivamente GitHub OAuth e autorização prévia por ID estável. A matriz abaixo é proposta de menor privilégio para implementar e validar com mantenedores; não representa uma equipe já constituída.
 
-Uma pessoa pode acumular funções no início, com ações registradas e menor privilégio. Nada de credenciais compartilhadas.
+| Ação | Administrador | Organizador | Editor |
+| --- | --- | --- | --- |
+| Gerenciar identidades, papéis, configurações críticas e políticas de retenção | Sim | Não | Não |
+| Criar/editar rascunho de conteúdo editorial | Sim | Sim, domínio operacional | Sim, conteúdo editorial permitido |
+| Revisar/publicar conteúdo preparado por editor | Sim | Sim, eventos/galeria/materiais de eventos | Não |
+| Publicar diretamente conteúdo próprio | Sim | Sim, eventos/galeria/materiais de eventos, após verificações | Não; encaminha para revisão |
+| Aprovar adoção oficial de projeto, diretórios, colaboradores e apoiadores | Sim | Propõe/encaminha | Propõe/encaminha |
+| Triagem e atribuição de solicitações comuns | Sim | Sim, dentro do domínio permitido | Não; acompanha o que lhe for atribuído, sem acesso a dados privados desnecessários |
+| Denúncias e solicitações de privacidade | Somente quando designado e sem conflito | Não por padrão | Não |
+| Restaurar versões editoriais | Sim, sujeita a direitos e revisão | No domínio permitido, com as mesmas regras de publicação | Solicita revisão |
+| Dashboard | Dados autorizados, agregados | Dados operacionais autorizados | Visão editorial autorizada |
+
+Publicação direta não dispensa conferência de fatos, direitos, crédito, autorização e registros. Submissões públicas nunca publicam automaticamente. A equipe pode ser pequena; não compartilhar credenciais. Administrador não deve usar acesso técnico para acessar denúncia contra si; prever responsável alternativo e escalonamento externo à pessoa em conflito, a definir antes do lançamento. Não criar um quarto papel customizável para contornar a matriz. Visitantes continuam sem conta; não há perfil de participante nem login Google.
+
+## Central de solicitações e denúncias
+
+Receber formulários públicos sem cadastro e registros encaminhados do WhatsApp, classificar tipo/sensibilidade, registrar prioridade e responsável, triagem, análise, alinhamento com proponente, encaminhamento ou encerramento. Comentários internos e alterações de estado têm autoria/data. Vincular somente conteúdo editorial derivado quando aprovado. Evitar replicar contato, relato ou arquivo para conteúdo público, notificações ou versão editorial.
+
+Código de conduta público, com canal privado de denúncia e acompanhamento administrativo; preservar confidencialidade do relato e identidade do denunciante, oferecer contato opcional quando adequado e confirmação discreta. Acesso por responsável designado, impedimento por conflito de interesse e revisão de decisão conforme procedimento aprovado. Sem divulgação de casos, punição automática ou monitoramento de conversas do grupo. O e-mail de nova solicitação contém apenas indicação mínima e link protegido, para pessoas autorizadas; não encaminhar relato/anexos/contato. Nenhuma comunicação privada vai ao GitHub ou grupo público.
 
 ## Fluxos
 
@@ -23,19 +38,29 @@ Evento: receber sugestão via formulário/WhatsApp ou ideia de palestra via cham
 
 ## Privacidade e remoção
 
-Minimizar coleta; não criar base de membros, currículos ou contatos do grupo. Login administrativo, formulários de sugestão de evento, proposta de palestra, envio de registros da galeria, proposta de projeto e eventual formulário de contato envolvem dados pessoais: definir controlador, contato, finalidade, base legal, prazos, acesso, compartilhamento e exercício de direitos antes de lançar. Propostas e contatos de palestrantes e proponentes de projetos ficam privados, com acesso limitado a organizadores autorizados; coletar apenas o necessário, informar finalidade e prazo de retenção (a definir na etapa 5), permitir solicitação de exclusão e não publicar automaticamente. Definir regras adequadas à LGPD e revisar juridicamente quando necessário; não presumir consentimento por estar no grupo ou participar de evento. Avisar sobre registros de imagem em encontros; consentimento/autorização ou outra base apropriada verificada, cuidado especial com menores, possibilidade de não aparecer, canal de retirada. Não publicar telefone, endereço residencial, dados sensíveis, metadados GPS ou conversas privadas. Para remoção, registrar pedido privadamente, confirmar recebimento, avaliar urgência, ocultar preventivamente quando necessário e responder; eliminar ou invalidar também miniaturas, cards, pacotes de download e derivados/CDN sob controle do site conforme política; não prometer recolher cópias externas e considerar retenção justificada de backups.
+Minimizar coleta; não criar base de membros, currículos ou contatos do grupo. Login administrativo, formulários de sugestão de evento, proposta de palestra, envio de registros da galeria, proposta de projeto, denúncia, solicitação de privacidade e eventual formulário de contato envolvem dados pessoais: definir controlador, contato, finalidade, base legal, prazos, acesso, compartilhamento e exercício de direitos antes de lançar. Propostas e contatos de palestrantes e proponentes de projetos ficam privados, com acesso limitado a organizadores autorizados; coletar apenas o necessário, informar finalidade e prazo de retenção conforme categoria e política aprovada, permitir solicitação de exclusão e não publicar automaticamente. Definir regras adequadas à LGPD e revisar juridicamente quando necessário; não presumir consentimento por estar no grupo ou participar de evento. Avisar sobre registros de imagem em encontros; consentimento/autorização ou outra base apropriada verificada, cuidado especial com menores, possibilidade de não aparecer, canal de retirada. Não publicar telefone, endereço residencial, dados sensíveis, metadados GPS ou conversas privadas. Para remoção, registrar pedido privadamente, confirmar recebimento, avaliar urgência, ocultar preventivamente quando necessário e responder; eliminar ou invalidar também miniaturas, cards, pacotes de download e derivados/CDN sob controle do site conforme política; não prometer recolher cópias externas e considerar retenção justificada de backups.
 
 Analytics: inventariar dados, finalidade, necessidade, base e retenção; propor 90 dias para eventos brutos com agregados sem identificação, sujeito à aprovação. Não rastrear conversas nem afirmar que cliques medem adesão. Publicar política real antes de ampliar coleta. Definir rotina de exclusão, incidentes, cópias de segurança e acesso. Logs e dados reais não devem ir ao GitHub.
 
 ## Retenção histórica da galeria
 
-Preservar acervo público legítimo sem prazo fixo, inclusive retrospectivas de anos anteriores. Isso não autoriza retenção indefinida de contatos, submissões rejeitadas, quarentena, logs ou backups. Definir prazos, fluxo de pedidos de retirada, revisão de autorização e descarte desses dados na etapa 5. Créditos individuais e gerais do evento devem ter autorização e atribuição corretas. Formulários devem informar finalidade e direitos; acesso restrito aos organizadores autorizados.
+Preservar acervo público legítimo sem prazo fixo, inclusive retrospectivas de anos anteriores. Isso não autoriza retenção indefinida de contatos, submissões rejeitadas, quarentena, logs ou backups. Aplicar prazos por categoria configuráveis, fluxo de pedidos de retirada, revisão de autorização e descarte seguro. Valores iniciais ainda dependem de aprovação da política. Créditos individuais e gerais do evento devem ter autorização e atribuição corretas. Formulários devem informar finalidade e direitos; acesso restrito aos organizadores autorizados.
 
 ## Curadoria e reconhecimento
 
 Diretório de empresas gratuito: critérios editoriais publicados, relevância tecnológica e localização no Sul de SC; nenhum pagamento para inclusão ou destaque no diretório. Não confundir estar listado com parceria, patrocínio ou endosso. Instituições/cursos/iniciativas e comunidades parceiras precisam de fonte oficial, revisão e vínculo pertinente. Atualizar links e registros quando houver alteração, permitir correção e retirada por canal oficial. Não divulgar contatos pessoais sem autorização.
 
-A página de colaboradores reconhece contribuições de código e não código, sem cadastro de membros, perfis autogerenciados, pontuação ou ranking. Nome, imagem, descrição e links profissionais são publicados com autorização e possibilidade de correção/remoção. Dados públicos de contribuidores GitHub podem informar métricas de repositório sem gerar automaticamente perfis editoriais de pessoas. Biblioteca de conhecimento exige autoria, origem e permissão para hospedar arquivos/textos; preferir link à fonte para material de terceiros. Critérios definitivos de adoção oficial de projetos, responsáveis pela revisão, retenção e resolução de conflitos ficam na etapa 5.
+A página de colaboradores reconhece contribuições de código e não código, sem cadastro de membros, perfis autogerenciados, pontuação ou ranking. Nome, imagem, descrição e links profissionais são publicados com autorização e possibilidade de correção/remoção. Dados públicos de contribuidores GitHub podem informar métricas de repositório sem gerar automaticamente perfis editoriais de pessoas. Biblioteca de conhecimento exige autoria, origem e permissão para hospedar arquivos/textos; preferir link à fonte para material de terceiros. A aprovação oficial de adoção e publicação segue a matriz administrativa proposta; responsáveis específicos, critérios definitivos e procedimentos de conflitos devem ser confirmados pelos mantenedores.
+
+## Retenção configurável, versionamento e exclusão
+
+A política administrativa deve distinguir acervo público, contatos/submissões de eventos e projetos, mídia pendente/rejeitada, denúncias e pedidos de direitos, logs/auditoria, notificações e analytics brutos, revisões e backups. Para cada categoria, definir finalidade, base adequada, prazo, gatilho (por exemplo encerramento), responsável e exceções justificadas, revisar configurações e executar purge/anonimização auditável. Os prazos concretos não foram aprovados; não apresentar a sugestão anterior de 90 dias de analytics como regra definitiva. Preservar dados necessários por obrigação ou investigação mediante justificativa, acesso restrito e revisão da exceção; não habilitar retenção indefinida indiscriminada.
+
+Versionar conteúdo editorial e configurações não secretas, permitir comparação e restauração como nova revisão, preservar autoria e trilha administrativa. Remoção válida ou revogação de direito prevalece sobre versão antiga, cache, card e download. Não armazenar contatos, denúncias, segredos ou submissões privadas em snapshots editoriais. Aplicar exclusões a revisões e derivados e impedir reintrodução após recuperação de backup; documentar limites de cópias externas e prazo de descarte dos backups. A trilha de descarte deve conter evidência mínima, não o conteúdo eliminado.
+
+## Apoiadores
+
+Exibir apoiadores institucionais e patrocinadores com identificação transparente, autorização de uso de marca, links e vigência quando pertinente. Sem publicidade invasiva, cobrança pela entrada no diretório gratuito, rastreamento comercial de visitantes ou plataforma de gestão de contratos/cotas. Separar parceria, listagem gratuita, apoio e patrocínio.
 
 ## Pendências antes do lançamento
 
