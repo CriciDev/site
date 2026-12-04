@@ -33,7 +33,7 @@ Aprovada pelo solicitante em 04/12/2026.
 - Linguagem pt-BR inclusiva de iniciantes, estudantes, profissionais de diferentes áreas de tecnologia e pessoas interessadas; foco regional no Sul de SC e referência em Criciúma.
 - Páginas públicas acessíveis sem conta, autenticação ou perfil de membro. Administração protegida é exceção funcional, não cadastro de visitante. Nenhuma rede social própria.
 - Menu consistente em rotas independentes; navegação por teclado, foco e contraste; experiência mobile-first e desktop responsiva. Animações leves, respeitando reduced motion e sem prejudicar leitura, interação ou carregamento.
-- Validar jornada visitante → WhatsApp, descoberta de evento, álbum, projeto e /vagas, em celular e computador; validar estados sem conteúdo. Não considerar esses critérios implementados apenas por estarem documentados.
+- Validar jornada visitante → WhatsApp, descoberta de evento, registro da galeria, projeto e /vagas, em celular e computador; validar estados sem conteúdo. Não considerar esses critérios implementados apenas por estarem documentados.
 
 ## Etapa 2/6: eventos e participação
 
@@ -63,7 +63,42 @@ Aprovada pelo solicitante em 04/12/2026, com refinamento da chamada de palestras
 - Categorias personalizáveis; duplicação de evento como novo rascunho, sem copiar datas, slug, inscrições ou resultados como se fossem da nova edição. Sem recorrência automática.
 - Detalhe completo, compartilhamento iniciado pelo visitante e .ics; galeria, materiais e retrospectiva pós-evento quando disponíveis. Nenhuma automação de mensagens de WhatsApp.
 
-O detalhamento técnico e editorial em [product.md](product.md) é proposta de implementação, não código entregue. A galeria será detalhada na etapa 3.
+O detalhamento técnico e editorial em [product.md](product.md) é proposta de implementação, não código entregue. A etapa 3 abaixo substitui referências anteriores a álbuns independentes.
+
+## Etapa 3/6: galeria e memória
+
+Aprovada pelo solicitante em 04/12/2026.
+
+| Nº | Tema | Escolha aprovada |
+| --- | --- | --- |
+| 1 | Organização | C: Galeria cronológica única, sem álbuns |
+| 2 | Conteúdo | B: Fotografias e vídeos hospedados externamente (vídeos exclusivamente externos; armazenamento das fotos a definir na etapa 6) |
+| 3 | Envio de registros | B: Formulário público de envio e WhatsApp, com aprovação administrativa |
+| 4 | Download | C: Disponibilizar download individual e álbum completo quando autorizado |
+| 5 | Materiais das palestras | B: Arquivos PDF hospedados no site e links externos |
+| 6 | Retrospectiva anual | C: Retrospectiva anual interativa com linha do tempo, estatísticas e mídias |
+| 7 | Créditos | B: Créditos por álbum e por mídia, quando disponíveis |
+| 8 | Visualização | B: Grade responsiva, ampliação de imagens e navegação pelo álbum |
+| 9 | Compartilhamento | C: Gerar também cards personalizados para divulgação nas redes sociais |
+| 10 | Retenção | A: Preservar o acervo histórico, respeitando direitos de imagem e pedidos de remoção |
+
+### Conciliação das escolhas
+
+A decisão 1 prevalece sobre a estrutura anterior de álbuns. A expressão “álbum” nas decisões 4, 7 e 8 é interpretada como agrupamento contextual de mídias de um evento, não como entidade, página ou taxonomia independente. Assim, a galeria principal continua cronológica e única; o evento pode oferecer sua seleção de fotos, crédito geral, navegação entre registros relacionados e download em lote das fotografias autorizadas. Registros informais podem existir sem evento vinculado, com data e créditos próprios. Não implementar CRUD de álbuns. Esta interpretação técnica está registrada para validação e pode ser ajustada se o solicitante preferir outro agrupamento.
+
+A escolha de conteúdo é interpretada segundo as alternativas da etapa: fotos gerenciadas pelo site (provedor de armazenamento ainda pendente) e vídeos por URL externa, sem upload, transcodificação ou hospedagem de vídeo pelo projeto. PDFs de palestras são arquivos servidos pelo site; links externos também são aceitos.
+
+### Implicações e aceite
+
+- Galeria pública sem login, cronológica por data do registro, filtros por ano/evento/tipo, grade responsiva, paginação ou carregamento incremental, visualização ampliada acessível e navegação contextual.
+- Envio por formulário público ou WhatsApp, sem conta, em fila privada de moderação. Fotografias e links externos de vídeo; validação, créditos, autorização de publicação e autorização de download independentes. Nenhum registro publicado automaticamente.
+- Downloads individuais e pacote de fotos de um evento somente para registros publicados e autorizados para download. Não prometer impedir tecnicamente a cópia de imagens exibidas. Revogação/despublicação bloqueia novos downloads e invalida derivados/pacotes sob controle do site. Não baixar vídeos de terceiros.
+- Materiais de palestra: PDF validado e publicado pelo site e links externos oficiais, com autoria/créditos e associação ao evento quando aplicável.
+- Retrospectiva anual interativa com linha do tempo, estatísticas comprováveis e fotos/vídeos públicos; anos anteriores continuam acessíveis. Nunca inventar presença, membros, resultados ou números.
+- Compartilhamento por link de evento/registro/retrospectiva e card visual personalizado com marca, conteúdo público e mídia licenciada para esse uso; sem publicação automática nas redes.
+- Acervo histórico sem prazo fixo de expiração para conteúdo público legítimo. Direitos de imagem, remoções e retenção de dados privados, submissões rejeitadas e backups são tratados separadamente.
+
+Detalhes de implementação, limites de arquivos, provedor, retenção de dados privados e papéis administrativos permanecem sujeitos às etapas 5 e 6.
 
 ## Acompanhamento das etapas
 
@@ -71,7 +106,7 @@ O detalhamento técnico e editorial em [product.md](product.md) é proposta de i
 | --- | --- | --- |
 | 1 | Identidade e experiência | Aprovada |
 | 2 | Eventos e participação | Aprovada |
-| 3 | Galeria e memória | A decidir |
+| 3 | Galeria e memória | Aprovada |
 | 4 | Projetos e ecossistema | A decidir |
 | 5 | Administração e governança | A decidir |
 | 6 | Infraestrutura e implementação | A decidir |

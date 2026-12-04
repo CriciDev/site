@@ -10,7 +10,7 @@ Leia README, AGENTS, marca.md e docs/product.md. Discuta mudanças maiores no gr
 
 ## Eventos, mídia e conteúdo
 
-Sugira no WhatsApp ou canal oficial. Envie dados completos, autoria e links, material com permissão de publicação; não publique conversas, telefones, fotos sem direito de uso ou informação privada. Para retirada de conteúdo, contate os mantenedores pelo canal oficial. Consulte docs/governance.md.
+Sugira no WhatsApp ou canal oficial. Envie fotos e URLs externas de vídeos pelo formulário público de galeria (quando implementado) ou pelo WhatsApp, com data/contexto, autoria e permissão de publicação; indique separadamente se autoriza download e uso em cards. A galeria é cronológica, sem álbuns independentes. PDFs de palestras e links externos podem ser enviados para revisão; não publique conversas, telefones, fotos sem direito de uso ou informação privada. Para retirada de conteúdo, contate os mantenedores pelo canal oficial. Consulte docs/governance.md.
 
 ## Projeto de vagas
 

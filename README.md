@@ -10,12 +10,14 @@ A etapa 1 aprovou a manutenção da marca, tema exclusivamente escuro, pt-BR, p�
 
 A etapa 2 aprovou eventos próprios e parceiros, lista e calendário mensal, categorias editáveis, duplicação de edições, histórico completo, galeria e materiais vinculados, sugestões de eventos e captação de palestras capazes de originar novos encontros. Inscrições e pagamentos são externos; não há confirmação de presença no site.
 
+A etapa 3 aprovou galeria cronológica única, fotografias e vídeos externos, envio público moderado, downloads autorizados, PDFs e links de palestras, retrospectivas anuais interativas e cards para compartilhamento. Não há álbuns independentes: o agrupamento de fotos de cada evento permite navegar, creditar e baixar em lote.
+
 **Estado atual:** landing page e analytics próprios. As novas páginas e fluxos descritos na documentação são requisitos de evolução, ainda não implementados.
 
 ## Documentação de produto
 
 - [Visão, escopo e experiência](docs/product.md)
-- [Decisões aprovadas e pendentes](docs/decisions.md) (etapas 1 e 2/6 aprovadas)
+- [Decisões aprovadas e pendentes](docs/decisions.md) (etapas 1 a 3/6 aprovadas)
 - [Arquitetura e requisitos técnicos](docs/architecture.md)
 - [Roadmap e critérios de aceite](docs/roadmap.md)
 - [Governança, conteúdo e privacidade](docs/governance.md)
