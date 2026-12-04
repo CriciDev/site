@@ -1,6 +1,6 @@
 # Roadmap e aceite
 
-Elaborado em 04/12/2026. Prioridades sugeridas após a revisão do código; nenhuma etapa nova é declarada entregue. [Decisões de planejamento](decisions.md) (etapas 1 a 3/6 aprovadas; não corresponde às etapas de implementação abaixo) | [Produto](product.md) | [Arquitetura](architecture.md) | [Governança](governance.md).
+Elaborado em 04/12/2026. Prioridades sugeridas após a revisão do código; nenhuma etapa nova é declarada entregue. [Decisões de planejamento](decisions.md) (etapas 1 a 4/6 aprovadas; não corresponde às etapas de implementação abaixo) | [Produto](product.md) | [Arquitetura](architecture.md) | [Governança](governance.md).
 
 ## Etapa 0: alinhar e preservar
 
@@ -25,12 +25,14 @@ Elaborado em 04/12/2026. Prioridades sugeridas após a revisão do código; nenh
 
 ## Etapa 3: fortalecer o ecossistema
 
-- Catálogo de projetos com tecnologias, status e chamada de contribuição; retrospectivas anuais interativas (requisito aprovado, linha do tempo, estatísticas verificáveis, mídias e cards compartilháveis) e acervo de palestras, materiais, recursos e parceiros regionais. Sugestões e voluntariado via grupo, eventualmente formulário mínimo.
-- Aceite: projeto e material têm origem e CTA corretos; retrospectiva por ano não inclui registros privados/removidos nem métricas fictícias; parceiros reais autorizados; conteúdo atualizado por responsáveis; páginas pesquisáveis e acessíveis; nenhum dado pessoal sem necessidade.
+- Catálogo exclusivo de projetos oficiais, proposta pública moderada de nova iniciativa/WhatsApp, avaliação de adoção e necessidades de colaboração com CTAs GitHub/WhatsApp. Integração somente leitura com metadados públicos, issues abertas de contribuição e atividade recente, cache e fallback; não replicar tarefas ou dados de vagas.
+- Diretório gratuito de empresas regionais aprovadas, instituições/cursos/iniciativas relevantes e comunidades parceiras; biblioteca curada de materiais, PDFs, artigos, tutoriais e links; reconhecimento editorial autorizado de mantenedores e colaboradores técnicos/não técnicos sem contas ou rankings.
+- Retrospectivas anuais interativas (requisito aprovado, linha do tempo, estatísticas verificáveis, mídias e cards compartilháveis).
+- Aceite: somente projetos oficialmente adotados são públicos; proposta de projeto fica privada até adoção e revisão; GitHub mostra fonte/data, issues sem PRs e fallback em falha; diretório de empresas é gratuito e moderado; instituições/comunidades verificadas; colaboradores autorizados e materiais com autoria/origem; projeto e material têm origem e CTA corretos; retrospectiva por ano não inclui registros privados/removidos nem métricas fictícias; parceiros reais autorizados; conteúdo atualizado por responsáveis; páginas pesquisáveis e acessíveis; nenhum dado pessoal sem necessidade.
 
 ## Etapa 4: aprimorar conforme demanda
 
-- Avaliar calendário assinado, mostruário opt-in de colaboradores e newsletter, somente com necessidade demonstrada. Inscrição, confirmação de presença, check-in e pagamento próprios estão fora do escopo aprovado. Projeto de vagas segue seu roadmap independente.
+- Avaliar calendário assinado e newsletter, somente com necessidade demonstrada. Inscrição, confirmação de presença, check-in e pagamento próprios estão fora do escopo aprovado. Projeto de vagas segue seu roadmap independente.
 - Aceite: feedback de membros e organizadores, necessidade comprovada, custo/privacidade aceitos e escopo registrado. Chat, fórum, rede social, scraping de WhatsApp e replicação de vagas permanecem fora de escopo.
 
 ## Definição de pronto

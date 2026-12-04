@@ -12,12 +12,14 @@ A etapa 2 aprovou eventos próprios e parceiros, lista e calendário mensal, cat
 
 A etapa 3 aprovou galeria cronológica única, fotografias e vídeos externos, envio público moderado, downloads autorizados, PDFs e links de palestras, retrospectivas anuais interativas e cards para compartilhamento. Não há álbuns independentes: o agrupamento de fotos de cada evento permite navegar, creditar e baixar em lote.
 
+A etapa 4 aprovou catálogo somente de projetos oficiais, propostas públicas moderadas, informações públicas do GitHub com issues e atividade, reconhecimento de colaboradores, diretórios gratuitos e curados de empresas/instituições/comunidades parceiras e biblioteca de conhecimento. Sem cadastro de membros; colaboração pelo WhatsApp e GitHub.
+
 **Estado atual:** landing page e analytics próprios. As novas páginas e fluxos descritos na documentação são requisitos de evolução, ainda não implementados.
 
 ## Documentação de produto
 
 - [Visão, escopo e experiência](docs/product.md)
-- [Decisões aprovadas e pendentes](docs/decisions.md) (etapas 1 a 3/6 aprovadas)
+- [Decisões aprovadas e pendentes](docs/decisions.md) (etapas 1 a 4/6 aprovadas)
 - [Arquitetura e requisitos técnicos](docs/architecture.md)
 - [Roadmap e critérios de aceite](docs/roadmap.md)
 - [Governança, conteúdo e privacidade](docs/governance.md)

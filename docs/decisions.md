@@ -29,7 +29,7 @@ Aprovada pelo solicitante em 04/12/2026.
 ### Implicações e aceite
 
 - Preservar marca, paleta, logotipos, tipografia e tom definidos em [marca.md](../marca.md); evoluir componentes sem rebranding ou alternância de tema.
-- Home com conteúdo atualizável, próximos eventos, últimos álbuns, projetos e novidades editoriais reais; apresentar estados vazios honestos. CTA WhatsApp como entrada principal.
+- Home com conteúdo atualizável, próximos eventos, últimos registros da galeria, projetos e novidades editoriais reais; apresentar estados vazios honestos. CTA WhatsApp como entrada principal.
 - Linguagem pt-BR inclusiva de iniciantes, estudantes, profissionais de diferentes áreas de tecnologia e pessoas interessadas; foco regional no Sul de SC e referência em Criciúma.
 - Páginas públicas acessíveis sem conta, autenticação ou perfil de membro. Administração protegida é exceção funcional, não cadastro de visitante. Nenhuma rede social própria.
 - Menu consistente em rotas independentes; navegação por teclado, foco e contraste; experiência mobile-first e desktop responsiva. Animações leves, respeitando reduced motion e sem prejudicar leitura, interação ou carregamento.
@@ -100,6 +100,35 @@ A escolha de conteúdo é interpretada segundo as alternativas da etapa: fotos g
 
 Detalhes de implementação, limites de arquivos, provedor, retenção de dados privados e papéis administrativos permanecem sujeitos às etapas 5 e 6.
 
+## Etapa 4/6: projetos e ecossistema
+
+Aprovada pelo solicitante em 04/12/2026.
+
+| Nº | Tema | Escolha aprovada |
+| --- | --- | --- |
+| 1 | Projetos divulgados | A: Somente projetos oficiais do Criciúma Devs |
+| 2 | Envio de novos projetos | B: Formulário público e WhatsApp, mediante aprovação |
+| 3 | Integração GitHub | C: Exibir informações públicas dos repositórios, incluindo issues abertas para contribuição e atividade recente |
+| 4 | Reconhecimento | B: Reconhecer contribuições técnicas e não técnicas |
+| 5 | Empresas da região | B: Diretório gratuito de empresas regionais, mediante aprovação |
+| 6 | Universidades e instituições | B: Divulgar instituições, cursos e iniciativas tecnológicas relevantes |
+| 7 | Outras comunidades | B: Diretório de comunidades parceiras com links para participação |
+| 8 | Biblioteca de conhecimento | B: Materiais de eventos, artigos, tutoriais e links recomendados |
+| 9 | Colaboradores | B: Mantenedores e colaboradores autorizados, com links profissionais opcionais, sem cadastro de membros |
+| 10 | Apoio a projetos e networking | B: Exibir necessidades de cada projeto e direcionar interessados ao WhatsApp ou GitHub |
+
+### Implicações e aceite
+
+- Catálogo público restrito a iniciativas oficialmente adotadas pelo Criciúma Devs, incluindo o site e o projeto independente de vagas. Projetos pessoais e de terceiros não são automaticamente publicáveis. Formulário público e WhatsApp são canais para sugerir ideias/projetos que a comunidade possa adotar; somente após avaliação, aceite de adoção e revisão editorial entram no catálogo. Esta é a interpretação operacional que concilia as escolhas 1 e 2; critérios e responsáveis serão definidos pelos mantenedores.
+- Cada projeto oficial apresenta objetivo, status, tecnologias, repositórios, necessidades atuais de colaboração, informações públicas do GitHub, issues abertas úteis para contribuir e atividade recente. Cache, fonte e data de atualização, degradação segura em falhas; GitHub é a fonte original de issues, PRs e código. Não criar gestor de tarefas, publicação de issues, autenticação de membros ou replicação de dados privados. Vagas permanece apenas em construção com links para backend/frontend, sem operação de vagas.
+- Reconhecer contribuições técnicas (código, revisão, infraestrutura etc.) e não técnicas (eventos, palestras, fotografia, conteúdo, organização etc.), com atribuição/autorização, sem pontos, ranking ou perfil cadastrado por visitante.
+- Diretório gratuito de empresas de tecnologia do Sul de SC, com aprovação editorial, critérios transparentes e dados públicos institucionais. Divulgação não implica patrocínio, endosso ou parceria. Universidades, cursos e iniciativas relevantes e comunidades parceiras com links oficiais; não criar marketplace ou catálogo exaustivo de cursos.
+- Biblioteca curada de materiais de eventos (PDFs e links), artigos, tutoriais e recomendações, com autoria, fonte, categorias e vínculo de evento quando aplicável. Não criar plataforma de publicação aberta ou contas de autores/membros. Páginas públicas para navegar e descobrir recursos.
+- Apresentar mantenedores e colaboradores autorizados, com nome público, contribuições, avatar autorizado e links profissionais opcionais, sem diretório geral de membros ou cadastro público. Solicitações de atualização/remoção por canal oficial.
+- Projetos exibem como e onde ajudar, com CTAs claros para issues/repositórios ou WhatsApp. O formulário de propostas serve para novas iniciativas; não criar sistema paralelo de recrutamento de colaboradores.
+
+Os detalhes de integração, critérios de aprovação, permissões, cache e infraestrutura são propostas técnicas, a validar nas etapas 5 e 6.
+
 ## Acompanhamento das etapas
 
 | Etapa | Tema | Status |
@@ -107,7 +136,7 @@ Detalhes de implementação, limites de arquivos, provedor, retenção de dados 
 | 1 | Identidade e experiência | Aprovada |
 | 2 | Eventos e participação | Aprovada |
 | 3 | Galeria e memória | Aprovada |
-| 4 | Projetos e ecossistema | A decidir |
+| 4 | Projetos e ecossistema | Aprovada |
 | 5 | Administração e governança | A decidir |
 | 6 | Infraestrutura e implementação | A decidir |
 

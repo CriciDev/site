@@ -29,9 +29,15 @@ Handlers validam entrada e respondem HTML SSR/fragmentos HTMX; serviços concent
 | media_submissions | origem formulário/WhatsApp, contato privado, contexto, referências de mídias em quarentena, créditos, declarações de direitos, estado, notas de moderação e datas |
 | event_media_credits | event_id, crédito geral editorial autorizado; sem entidade de álbum |
 | retrospective_milestones | ano, data, tipo, título, texto público e referências a registros/projetos/eventos publicados; não duplicar métricas sem fonte |
-| projects | id, slug, título, resumo, tecnologias, status, links oficiais, publicado |
+| projects | id, slug, título, resumo, objetivo, tecnologias, status, necessidades de colaboração, adoção oficial validada, publicado |
+| project_proposals | id, tema, objetivo, descrição, links opcionais, nome/contato privado, origem formulário/WhatsApp, estado, notas, vínculo privado com projeto adotado |
+| project_repositories | project_id, owner/repo validado e público, URL oficial, configuração editorial de issues/atividade |
+| repository_public_cache | repo_id, metadados públicos selecionados, issues abertas e atividade recente filtradas, fetched_at, estado/erro sem segredos |
+| ecosystem_entries | id, slug, tipo empresa/instituição/curso/iniciativa/comunidade parceira, nome, cidade, categoria, resumo, links oficiais, logo autorizado, revisão, status |
+| contributors | id, nome público autorizado, tipo/descrição de contribuição, avatar e links opcionais, autorização privada, estado |
+| contribution_links | contributor_id, projeto/evento opcional, tipo e descrição de contribuição editorial |
 | partners | nome, categoria, site, logo autorizado, ordem, publicado |
-| resources | id, título, tipo PDF/link externo, chave/URL, autor/crédito, autorização, event_id/program_item_id opcionais, estado de publicação (materiais de palestras aprovados; biblioteca geral posterior) |
+| resources | id, título, tipo PDF/link/artigo editorial/tutorial, tema, resumo, chave/URL ou conteúdo autorizado, autor/crédito, autorização, event_id/program_item_id opcionais, estado de publicação |
 | admins / sessions_admin | identidade administrativa, papel, sessão revogável e expiração |
 | content_settings | links e conteúdo público editável com validação |
 | audit_log | agente administrativo, ação, tipo/id do recurso, instante, motivo quando pertinente |
@@ -50,6 +56,12 @@ Formulário público de fotos/links: limites por arquivo, submissão e frequênc
 Downloads: servir somente imagens publicadas e autorizadas; lote ZIP de evento composto a partir da seleção autorizada no instante da geração/acesso, limites de volume/tempo, nomes sanitizados e créditos; não incluir vídeos. URLs expiradas ou revogadas e pacotes/cache invalidados quando houver mudança de autorização, despublicação ou remoção; nenhuma promessa de impedir cópia de arquivo público. Compartilhamento com URL pública, OG e geração de card estático com conteúdo e imagens autorizados, fallback sem foto; não persistir contatos ou imagens privadas nos derivados. Retrospectiva anual por consultas a eventos/mídias/materiais/marcos publicados no período; métricas calculadas com fontes explícitas, sem contagem inferida de membros/presença. Preservar histórico público legítimo e separar retenção de dados privados/quarentena/backups. Formatos, limites operacionais e política de armazenamento ainda sujeitos às etapas 5 e 6.
 
 Analytics: revisar minimização (não enviar query strings, referrer completo, texto livre ou dados pessoais; reduzir user-agent), consentimento/base adequada, retenção e purge antes de expandir. Identificador aleatório não deve ser tratado como anonimato garantido. Separar métricas de CTA de ingresso confirmado no grupo: site não conhece membros nem mensagens. Contar clique como clique, não adesão. Limitar ingestão e duplicatas, testar retorno de aba e navegação multipágina.
+
+## Integração pública GitHub e curadoria (etapa 4)
+
+Apenas repositórios públicos vinculados a projetos oficialmente adotados. Validar owner/repo e host permitido; usar API oficial do GitHub em leitura, com timeouts, limites, paginação e cache no servidor. Consumir metadados (descrição, linguagens, stars, contribuidores públicos), issues abertas selecionadas por labels/curadoria e eventos/atividade públicos relevantes, distinguindo PRs de issues. Nenhuma escrita, webhook obrigatório, scraping, acesso a repositórios privados, execução de código ou cópia integral de discussões. Se usar credencial para limites de API, deve ficar apenas no servidor, com menor privilégio e sem acesso desnecessário a recursos privados. Intervalo de atualização e política de credencial a definir na etapa 6. Registrar timestamp/fonte; servir último snapshot válido com indicação de desatualização quando API falhar, retornar estados vazios honestos quando não houver dados. Tratar conteúdo externo como não confiável, escapar HTML, validar links e respeitar rate limits; não buscar hosts arbitrários.
+
+Propostas de projeto e dados de contato ficam restritos à moderação; somente projetos aprovados e marcados como oficiais aparecem em catálogo, buscas, sitemap e home. Não copiar proposta privada para registro público sem revisão editorial. O cadastro editorial de colaboradores é diferente de usuário, identidade de autenticação ou membro de grupo; autoria pública e créditos exigem autorização apropriada. Diretório do ecossistema diferencia tipo, cidade, categoria e vínculo confirmado com a comunidade; empresas gratuitas sem cobrança/promoção de vagas. Biblioteca usa classificação editorial, recursos de evento já existentes, PDFs tratados conforme etapa 3 e links oficiais; não criar plataforma de publicação por visitantes. Campos/esquema são propostas técnicas; papéis, política de retenção e aprovação final na etapa 5.
 
 ## SEO, desempenho e acessibilidade
 

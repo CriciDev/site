@@ -12,6 +12,14 @@ Leia README, AGENTS, marca.md e docs/product.md. Discuta mudanças maiores no gr
 
 Sugira no WhatsApp ou canal oficial. Envie fotos e URLs externas de vídeos pelo formulário público de galeria (quando implementado) ou pelo WhatsApp, com data/contexto, autoria e permissão de publicação; indique separadamente se autoriza download e uso em cards. A galeria é cronológica, sem álbuns independentes. PDFs de palestras e links externos podem ser enviados para revisão; não publique conversas, telefones, fotos sem direito de uso ou informação privada. Para retirada de conteúdo, contate os mantenedores pelo canal oficial. Consulte docs/governance.md.
 
+## Proponha um projeto oficial
+
+Compartilhe uma ideia pelo WhatsApp ou, quando disponível, pelo formulário público de propostas. Explique qual problema coletivo podemos resolver e como a comunidade pode colaborar. Não é um catálogo de portfólios: projetos só são divulgados após adoção oficial e aprovação editorial. Acompanhe os repositórios, issues abertas e necessidades de cada iniciativa no catálogo; contribua diretamente no GitHub ou pelo grupo. Não envie dados pessoais, segredos ou material sem autorização. Contribuições técnicas e não técnicas podem ser reconhecidas editorialmente com autorização.
+
+## Ecossistema e conhecimento
+
+Empresas de tecnologia da região podem ser listadas gratuitamente após revisão, sem que isso implique parceria ou patrocínio. Sugira instituições, cursos, iniciativas, comunidades parceiras, artigos, tutoriais e materiais com fontes oficiais e autoria. Mantenedores avaliam e publicam. A comunidade não exige cadastro.
+
 ## Projeto de vagas
 
 O site não implementa vagas. Contribua diretamente nos projetos separados:

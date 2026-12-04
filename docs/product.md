@@ -1,6 +1,6 @@
 # Produto: Criciúma Devs, extensão digital da comunidade
 
-Elaborado em 04/12/2026. Status: diretrizes de produto confirmadas e funcionalidades complementares propostas, não implementadas. As etapas 1 a 3 de 6 estão aprovadas; consulte [registro de decisões](decisions.md). Consulte [diagnóstico](audit-2026-12-04.md) e [marca](../marca.md).
+Elaborado em 04/12/2026. Status: diretrizes de produto confirmadas e funcionalidades complementares propostas, não implementadas. As etapas 1 a 4 de 6 estão aprovadas; consulte [registro de decisões](decisions.md). Consulte [diagnóstico](audit-2026-12-04.md) e [marca](../marca.md).
 
 ## Direção confirmada
 
@@ -21,7 +21,10 @@ Preservar a identidade atual e aprimorar o design: tema exclusivamente escuro, i
 | Visitante/iniciante | Home → entender o propósito → entrar no WhatsApp pelo link oficial |
 | Membro | Evento → verificar data/local → inscrição externa ou grupo → adicionar ao calendário |
 | Participante de evento | Galeria cronológica → ampliar registro ou filtrar por evento → fotos/materiais → compartilhar, baixar quando autorizado ou pedir remoção |
-| Colaborador | Projetos → saber o que está em construção → GitHub ou WhatsApp |
+| Colaborador | Projetos oficiais → identificar necessidades e issues → GitHub ou WhatsApp |
+| Proponente de projeto | Formulário ou WhatsApp → avaliação privada de adoção → eventual projeto oficial |
+| Visitante do ecossistema | Diretório regional → descobrir empresa/instituição/comunidade → acessar canal oficial |
+| Pessoa aprendendo | Conhecimento → encontrar material, artigo ou tutorial → ler/baixar PDF autorizado ou acessar fonte |
 | Pessoa procurando emprego | Vagas → mensagem honesta “Em construção” → repositórios para contribuição |
 | Palestrante/apoiador | Evento/apoio → propor tema, espaço, parceria ou palestra por canal oficial |
 | Organizador | Admin → preparar, revisar, publicar e atualizar conteúdo sem alterar código |
@@ -41,15 +44,18 @@ Menu principal enxuto: Eventos, Galeria, Projetos, Vagas, Sobre; CTA amarelo “
 | /galeria/midia/{id} | Registro público compartilhável, legenda, créditos, visualização e download quando autorizado |
 | /galeria/enviar | Formulário público de fotos e links de vídeos, com moderação |
 | /retrospectiva/{ano} | Linha do tempo anual interativa, estatísticas comprovadas e mídias |
-| /projetos | Projetos comunitários, objetivos, status, tecnologia, link e como contribuir |
+| /projetos | Catálogo exclusivo de projetos oficiais, tecnologias, status, issues e atividade pública |
+| /projetos/{slug} | Detalhe, repositórios, necessidades e CTAs WhatsApp/GitHub |
+| /projetos/sugerir | Proposta pública de nova iniciativa para avaliação privada de adoção |
 | /vagas | Página em construção; links de contribuição do projeto independente |
 | /sobre | Propósito, história, como participar, mantenedores e contribuidores |
 | /apoie | Espaços, palestrantes, parceiros, apoio e contato |
 | /contato | Canais oficiais e sugestões |
 | /conduta e /privacidade | Políticas publicadas após revisão |
 | /admin | Administração protegida; sem conta para público geral |
-| /conhecimento | Fase posterior: materiais, apresentações, recursos e links |
-| /ecossistema | Fase posterior: espaços, empresas, instituições e comunidades parceiras |
+| /conhecimento | Biblioteca curada: materiais de eventos, artigos, tutoriais, PDFs e links |
+| /ecossistema | Diretório regional gratuito e curado: empresas, instituições, cursos, iniciativas e comunidades parceiras |
+| /colaboradores | Mantenedores e colaboradores autorizados, contribuições e links opcionais |
 
 ## Escopo funcional inicial
 
@@ -114,9 +120,42 @@ Fluxo proposto: recebida → em avaliação → alinhamento com proponente → a
 **Retenção:** preservar o acervo histórico público legítimo sem prazo fixo, respeitando direitos de imagem, solicitações de remoção, direitos autorais e necessidade de privacidade. Não equiparar preservação histórica a retenção indefinida de dados de contato, submissões rejeitadas, mídia privada ou backups. Remoção abrange miniaturas, cards e pacotes gerados sob controle do site; explicar limites de cópias já compartilhadas ou serviços externos.
 
 
-### Projetos
+### Projetos e ecossistema (etapa 4 aprovada)
 
-Catálogo editorial de iniciativas reais, incluindo este site e o projeto de vagas: título, resumo, objetivo, tecnologias, status (ideia, em construção, ativo, arquivado), links oficiais, necessidades de contribuição e chamada para GitHub/WhatsApp. Projeto pode ser sugerido no grupo. Contribuidores do código e organizadores reconhecidos com autorização, sem ranking ou gamificação artificial. GitHub continua sendo a origem de issues e PRs. Não hospedar código, gerenciar tarefas ou replicar discussões.
+**Projetos oficiais:** catálogo restrito às iniciativas oficialmente adotadas pelo Criciúma Devs. Incluir o próprio site e o projeto independente de vagas, sem integrar gestão de vagas. Não publicar portfólios, projetos pessoais, comerciais ou de instituições parceiras só porque foram enviados. Para cada iniciativa: título, slug, resumo, objetivos, situação (ideia oficial, em construção, ativo, arquivado), tecnologias, repositórios oficiais, mantenedores autorizados, necessidades de contribuição, formas de colaborar, material e links relevantes. GitHub e WhatsApp são os ambientes de colaboração.
+
+**Propor novos projetos:** formulário público /projetos/sugerir e alternativa pelo WhatsApp. O visitante não precisa criar conta. Campos mínimos propostos: nome, um contato privado, título/tema, problema ou oportunidade, descrição/objetivo coletivo e links opcionais. Avaliar pertinência à comunidade, viabilidade, abertura à colaboração, autoria/direitos, disponibilidade de responsáveis e adoção oficial. Proposta não é publicação; contato e submissão ficam privados. Após aceite e revisão editorial, criar projeto oficial em rascunho e vincular repositórios confirmados, se existirem. Rejeitar, arquivar ou encaminhar ideias fora do escopo sem expor dados pessoais. Critérios finais de adoção serão definidos pelos mantenedores.
+
+Copy editorial sugerida:
+
+> **Sua ideia pode virar um projeto da comunidade.**
+>
+> Tem um problema que podemos resolver juntos ou uma iniciativa que pode fortalecer o ecossistema dev da região? Compartilhe sua ideia. Vamos avaliar como ela pode se tornar um projeto oficial do Criciúma Devs.
+>
+> **Propor um projeto**
+
+**GitHub:** para os repositórios públicos oficialmente vinculados, exibir nome, descrição, tecnologias/linguagens, stars e contribuidores conforme fonte, issues abertas úteis para colaboração (por exemplo good first issue, help wanted ou seleção editorial), e atividade recente pública relevante. Excluir issues de PRs da listagem de issues, distinguir tipos de atividade, mostrar link direto e data/fonte da atualização. Se nenhum repositório ou issue disponível, mostrar estado honesto e CTA ao grupo. Dados consultados somente em leitura, com cache e atualização controlada, sem exigir login do visitante; preservar dados válidos durante falhas e indicar desatualização. Não expor tokens, repositórios privados ou dados pessoais desnecessários, não replicar discussões, não criar issues nem executar ações em repositórios. O GitHub é a fonte original. Não computar ranking de pessoas com métricas técnicas.
+
+**Como ajudar:** exibir necessidades reais (código, testes, design, conteúdo, documentação, organização etc.) e direcionar cada interessado para o canal oficial WhatsApp ou GitHub, sem candidaturas internas, chat ou matching. Mostrar responsáveis e links somente com autorização. O formulário de proposta não é sistema de contratação, de vagas ou inscrição em tarefas.
+
+### Ecossistema regional (etapa 4 aprovada)
+
+Página /ecossistema com três diretórios/seções curados, filtros simples por categoria e cidade quando úteis:
+
+- **Empresas:** diretório gratuito de empresas de tecnologia do Sul de Santa Catarina, mediante aprovação administrativa. Informações públicas institucionais: nome, cidade, segmento, breve descrição, site e logo autorizado quando disponível. Sem cobrança por inclusão, anúncio de vagas local, cadastro autônomo de empresas, avaliações ou ranking. Critérios regionais/tecnológicos e política de atualização transparentes. Entrada, alteração ou retirada via canal oficial e aprovação. Distinguir empresas listadas de apoiadores e parceiros efetivos.
+- **Universidades e instituições:** instituições, cursos, programas, laboratórios e iniciativas relevantes à formação e inovação tecnológica da região; breve descrição, cidade, categoria, link oficial e data da última revisão. Curadoria, não catálogo exaustivo ou plataforma de matrícula. Não prometer reconhecimento, disponibilidade ou vaga em curso sem fonte.
+- **Comunidades parceiras:** nome, área de atuação, região, descrição, canais oficiais e links para participar; parceria confirmada e links autorizados pelos responsáveis. Não importar membros, conversas ou listas de contatos. Eventos dessas comunidades podem aparecer na agenda, conforme etapa 2.
+
+Todos os registros precisam ser verificados e aprovados antes de publicação. Espaços de inovação podem ser incluídos como instituições relevantes, conforme curadoria. Não inferir patrocínio nem representar divulgação como endosso. Ordenação clara e não paga; contatos públicos institucionais, sem telefones pessoais.
+
+### Conhecimento (etapa 4 aprovada)
+
+Página /conhecimento com acervo curado de PDFs e links de palestras/eventos, artigos, tutoriais, guias e recomendações. Buscar/filtrar por tema ou tipo, exibir título, resumo, autoria/créditos, fonte, licença/autorização quando necessário, data, vínculo de evento/programação e links. Materiais PDF hospedados pelo site conforme etapa 3; conteúdos externos direcionam à origem. Artigos e tutoriais podem ser apresentados editorialmente ou vinculados à fonte, sem plataforma de autopublicação de membros ou contas de autores. Não copiar textos integrais de terceiros sem direito. Organizadores podem revisar, categorizar, publicar, atualizar, corrigir link quebrado ou retirar materiais. Estados vazios e fontes indisponíveis claros.
+
+### Colaboradores (etapa 4 aprovada)
+
+Apresentar mantenedores e colaboradores técnicos e não técnicos autorizados, por exemplo desenvolvedores, revisores, designers, organizadores, palestrantes, fotógrafos, autores e voluntários. Nome público, breve descrição da contribuição, avatar e links profissionais opcionais com autorização, vínculos com projetos/eventos quando apropriado. Reconhecimento editorial, sem ranking, pontuação, gamificação ou perfil autogerenciado. Não importar automaticamente listas de membros do WhatsApp nem equiparar contribuidores públicos do GitHub a membros autorizados do site. Solicitações de correção e remoção por canal oficial.
+
 
 ### Vagas: texto obrigatório
 
@@ -136,15 +175,15 @@ História e propósito; instruções de entrada no grupo; código de conduta; ma
 
 ### Administração
 
-Proposta de painel leve para responsáveis designados: eventos, galeria, fila de submissões, materiais, projetos, parceiros, canais oficiais, conteúdo de páginas e solicitações de remoção. Rascunho, preview, publicação/despublicação, ordenação, registro básico de alterações, gestão de permissões; conta apenas administrativa. Não exigir painel enorme: priorizar rotina de cadastrar evento, aprovar e publicar registros da galeria e editar um link. Indicadores agregados de acesso/CTA/eventos publicados apenas se úteis, respeitando privacidade.
+Proposta de painel leve para responsáveis designados: eventos, galeria, fila de submissões, materiais, projetos oficiais, propostas de projeto, diretórios do ecossistema, conhecimento, colaboradores, parceiros, canais oficiais, conteúdo de páginas e solicitações de remoção. Rascunho, preview, publicação/despublicação, ordenação, registro básico de alterações, gestão de permissões; conta apenas administrativa. Não exigir painel enorme: priorizar rotina de cadastrar evento, aprovar e publicar registros da galeria e editar um link. Indicadores agregados de acesso/CTA/eventos publicados apenas se úteis, respeitando privacidade.
 
 ## Complementos sugeridos, sujeitos a priorização
 
-- Acervo de conhecimento: slides, gravações de palestras, links úteis e guias de entrada na área; origem e autor claros.
-- Ecossistema regional: espaços de inovação, universidades, comunidades e empresas que aceitem aparecer; sem diretório invasivo de pessoas.
+- Biblioteca de conhecimento curada é requisito aprovado na etapa 4; aprofundar conforme demanda sem criar autopublicação ou cadastro de membros.
+- Diretórios regionais gratuitos e curados são requisitos aprovados na etapa 4; não ampliar automaticamente para um marketplace.
 - Retrospectiva anual interativa é requisito aprovado na etapa 3; ampliar seus indicadores apenas com fontes comprováveis.
 - Chamadas para propor palestras e eventos: usar os formulários aprovados na etapa 2 e, para sugestões de evento, também WhatsApp; não obrigar GitHub. A captação de ideias de palestra é requisito da etapa 2, não melhoria opcional.
-- Mostruário voluntário de membros/contribuidores, somente se houver demanda e consentimento, sem cadastro de membros; qualquer mostruário será editorial, voluntário e sem contas.
+- Reconhecimento editorial de mantenedores e colaboradores autorizados é requisito da etapa 4; sem perfis de membros ou contas públicas.
 - Calendário .ics por evento e feed de agenda assinado se houver demanda; link para compartilhar evento e projeto no WhatsApp.
 - Newsletter/digest apenas se a comunidade pedir e houver opt-in; não duplicar notificações do grupo.
 
