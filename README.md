@@ -6,11 +6,14 @@ Site oficial da comunidade Criciúma Devs.
 
 **O WhatsApp é a base da comunidade.** O site é seu complemento público: apresenta a comunidade, facilita a entrada no grupo, divulga eventos, preserva fotos e materiais e dá visibilidade aos projetos coletivos. Não é uma rede social independente.
 
+A etapa 1 aprovou a manutenção da marca, tema exclusivamente escuro, pt-BR, público amplo de tecnologia no Sul de SC, home dinâmica, páginas independentes, acesso público sem cadastro de membros e prioridade mobile-first.
+
 **Estado atual:** landing page e analytics próprios. As novas páginas e fluxos descritos na documentação são requisitos de evolução, ainda não implementados.
 
 ## Documentação de produto
 
 - [Visão, escopo e experiência](docs/product.md)
+- [Decisões aprovadas e pendentes](docs/decisions.md) (etapa 1/6 aprovada)
 - [Arquitetura e requisitos técnicos](docs/architecture.md)
 - [Roadmap e critérios de aceite](docs/roadmap.md)
 - [Governança, conteúdo e privacidade](docs/governance.md)

@@ -3,8 +3,9 @@
 Última atualização: 04/12/2026.
 
 ## Antes de implementar
-- Leia [README](README.md), [produto](docs/product.md), [arquitetura](docs/architecture.md), [roadmap](docs/roadmap.md), [governança](docs/governance.md) e [marca](marca.md). O diagnóstico base está em [docs/audit-2026-12-04.md](docs/audit-2026-12-04.md).
-- WhatsApp é a base da comunidade; o site complementa o grupo. Não implemente chat, feed social, fórum, cadastro geral obrigatório, mensagens privadas ou vagas locais. A página /vagas é apenas um placeholder “Em construção” com os dois links oficiais de contribuição.
+- Leia [README](README.md), [produto](docs/product.md), [decisões](docs/decisions.md), [arquitetura](docs/architecture.md), [roadmap](docs/roadmap.md), [governança](docs/governance.md) e [marca](marca.md). O diagnóstico base está em [docs/audit-2026-12-04.md](docs/audit-2026-12-04.md).
+- WhatsApp é a base da comunidade; o site complementa o grupo. Não implemente chat, feed social, fórum, cadastro de membros, mensagens privadas ou vagas locais. A página /vagas é apenas um placeholder “Em construção” com os dois links oficiais de contribuição.
+- Etapa 1 aprovada: preservar marca e tema exclusivamente escuro; pt-BR; foco regional Sul de SC com Criciúma como referência; home dinâmica com conteúdo real; páginas independentes; mobile-first; interações leves e reduced motion. Não adicionar cadastro opcional de membros nem seletor de tema.
 - Diferencie requisitos propostos e implementados. Preserve licença MIT, autoria, identidade, canais oficiais e fluxo de contribuição; não altere o upstream sem autorização.
 
 ## Contexto

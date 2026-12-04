@@ -1,14 +1,18 @@
 # Produto: Criciúma Devs, extensão digital da comunidade
 
-Elaborado em 04/12/2026. Status: diretrizes de produto confirmadas e funcionalidades complementares propostas, não implementadas. Consulte [diagnóstico](audit-2026-12-04.md) e [marca](../marca.md).
+Elaborado em 04/12/2026. Status: diretrizes de produto confirmadas e funcionalidades complementares propostas, não implementadas. A etapa 1 de 6 está aprovada; consulte [registro de decisões](decisions.md). Consulte [diagnóstico](audit-2026-12-04.md) e [marca](../marca.md).
 
 ## Direção confirmada
 
-O WhatsApp é a casa da comunidade: conversa, networking cotidiano, divulgação, interação, ajuda e troca de ideias acontecem lá. O site é sua porta de entrada pública, agenda, acervo e vitrine. Deve funcionar sem cadastro para o visitante. Não concorrer com o grupo, duplicar discussões, criar rede social, chat, fórum, mensagens privadas, copiar membros ou importar conversas. A comunidade é aberta a quem estuda, trabalha ou se interessa por tecnologia em Criciúma e região.
+O WhatsApp é a casa da comunidade: conversa, networking cotidiano, divulgação, interação, ajuda e troca de ideias acontecem lá. O site é sua porta de entrada pública, agenda, acervo e vitrine. Deve funcionar sem cadastro para o visitante. Não concorrer com o grupo, duplicar discussões, criar rede social, chat, fórum, mensagens privadas, copiar membros ou importar conversas. A comunidade é aberta a quem estuda, trabalha ou se interessa por tecnologia em todo o Sul de Santa Catarina, tendo Criciúma como referência. Inclui todos os profissionais, estudantes e interessados em tecnologia, não só desenvolvedores.
 
 Vagas são responsabilidade de projeto independente. A página /vagas apenas mostra que está em construção e convida a contribuir com CriciDev/vagas-backend e CriciDev/vagas-frontend. Não cadastrar, importar, listar, moderar, aplicar, receber currículos, consultar APIs nem replicar dados de vagas neste projeto. Quando o serviço separado for lançado, trocar a página por um link/encaminhamento aprovado, sem integração presumida.
 
 Preservar o posicionamento “Código, gente e Criciúma.”, a marca escura com amarelo e azul, cultura open source, tom informal e acolhedor. Pessoas e encontros reais em vez de marketing corporativo. Visitante não precisa de GitHub para participar do WhatsApp ou consultar informações.
+
+## Identidade e experiência aprovadas (etapa 1)
+
+Preservar a identidade atual e aprimorar o design: tema exclusivamente escuro, interface em português brasileiro, moderna, interativa e com personalidade dev; animações sutis e acessíveis. Site totalmente público, sem cadastro de membros, inclusive opcional. Páginas independentes com menu principal consistente e home dinâmica com próximos eventos, fotos, projetos e novidades editoriais. Mobile-first com adaptação a computadores. A autenticação administrativa permanece separada do acesso público. A decisão é detalhada em [decisions.md](decisions.md).
 
 ## Jornadas
 
@@ -47,7 +51,7 @@ Menu principal enxuto: Eventos, Galeria, Projetos, Vagas, Sobre; CTA amarelo “
 
 ### Home
 
-Hero curto, CTA primário para WhatsApp (não formulário de cadastro), secundário para eventos. Mostrar próximo evento com data e local; últimos álbuns; projetos em destaque; como ajudar; seção de parceiros somente quando reais e aprovados. Se não houver evento, mostrar “Nenhum encontro marcado ainda. Tem ideia de tema? Compartilhe no grupo.” Se não houver fotos, usar o estado vazio da marca “A galeria ainda está compilando”, sem fotos fictícias. Nenhum contador de membros sem fonte e autorização. Não usar WhatsApp como condição para ler páginas públicas.
+Hero curto, novidades editoriais reais e atualizáveis, CTA primário para WhatsApp (não formulário de cadastro), secundário para eventos. Mostrar próximo evento com data e local; últimos álbuns; projetos em destaque; como ajudar; seção de parceiros somente quando reais e aprovados. Se não houver evento, mostrar “Nenhum encontro marcado ainda. Tem ideia de tema? Compartilhe no grupo.” Se não houver fotos, usar o estado vazio da marca “A galeria ainda está compilando”, sem fotos fictícias. Nenhum contador de membros sem fonte e autorização. Não usar WhatsApp como condição para ler páginas públicas.
 
 ### Eventos
 
@@ -87,7 +91,7 @@ Proposta de painel leve para responsáveis designados: eventos, álbuns e fotos,
 - Ecossistema regional: espaços de inovação, universidades, comunidades e empresas que aceitem aparecer; sem diretório invasivo de pessoas.
 - Retrospectiva anual: eventos realizados, projetos e fotos verdadeiros; contar apenas o que estiver comprovado.
 - “Quer palestrar?” e “Tem uma ideia?”: chamadas para o grupo, sem obrigar GitHub.
-- Mostruário voluntário de membros/contribuidores, somente se houver demanda e consentimento, sem contas gerais nem diretório obrigatório.
+- Mostruário voluntário de membros/contribuidores, somente se houver demanda e consentimento, sem cadastro de membros; qualquer mostruário será editorial, voluntário e sem contas.
 - Calendário .ics por evento e feed de agenda assinado se houver demanda; link para compartilhar evento e projeto no WhatsApp.
 - Newsletter/digest apenas se a comunidade pedir e houver opt-in; não duplicar notificações do grupo.
 

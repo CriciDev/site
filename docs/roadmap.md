@@ -1,6 +1,6 @@
 # Roadmap e aceite
 
-Elaborado em 04/12/2026. Prioridades sugeridas após a revisão do código; nenhuma etapa nova é declarada entregue. [Produto](product.md) | [Arquitetura](architecture.md) | [Governança](governance.md).
+Elaborado em 04/12/2026. Prioridades sugeridas após a revisão do código; nenhuma etapa nova é declarada entregue. [Decisões de planejamento](decisions.md) (etapa 1/6 aprovada; não corresponde às etapas de implementação abaixo) | [Produto](product.md) | [Arquitetura](architecture.md) | [Governança](governance.md).
 
 ## Etapa 0: alinhar e preservar
 
@@ -10,9 +10,9 @@ Elaborado em 04/12/2026. Prioridades sugeridas após a revisão do código; nenh
 
 ## Etapa 1: site público útil (prioridade máxima)
 
-- Layout compartilhado, navegação mobile e desktop, CTA WhatsApp visível, páginas /eventos, /galeria, /projetos, /vagas, /sobre e canais/apoio. Preservar links anteriores quando possível.
+- Layout compartilhado em pt-BR, identidade atual exclusivamente escura, navegação mobile-first e desktop, CTA WhatsApp visível, páginas /eventos, /galeria, /projetos, /vagas, /sobre e canais/apoio. Preservar links anteriores quando possível.
 - /vagas: texto “Em construção”, links exatos https://github.com/CriciDev/vagas-backend e https://github.com/CriciDev/vagas-frontend, CTA WhatsApp. Sem módulo de vagas, formulário, candidatura, integração ou coleta de currículos.
-- Home com próximo evento real, projetos reais e últimos álbuns ou estados vazios honestos; links compartilháveis e SEO por página.
+- Home dinâmica com próximo evento real, projetos reais, novidades editoriais e últimos álbuns ou estados vazios honestos; links compartilháveis e SEO por página.
 - Aceite: visitante navega sem login e sem JS nos fluxos essenciais; chega ao grupo em um clique a partir da home; ambas as URLs de vagas corretas e utilizáveis; páginas vazias não inventam dados; 404 e mobile verificados. Sem duplicar chat ou cadastro de membros.
 
 ## Etapa 2: publicar e manter eventos e galeria
