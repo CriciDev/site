@@ -2,6 +2,26 @@
 
 Site oficial da comunidade Criciúma Devs.
 
+Última atualização: 04/12/2026.
+
+**O WhatsApp é a base da comunidade.** O site é seu complemento público: apresenta a comunidade, facilita a entrada no grupo, divulga eventos, preserva fotos e materiais e dá visibilidade aos projetos coletivos. Não é uma rede social independente.
+
+**Estado atual:** landing page e analytics próprios. As novas páginas e fluxos descritos na documentação são requisitos de evolução, ainda não implementados.
+
+## Documentação de produto
+
+- [Visão, escopo e experiência](docs/product.md)
+- [Arquitetura e requisitos técnicos](docs/architecture.md)
+- [Roadmap e critérios de aceite](docs/roadmap.md)
+- [Governança, conteúdo e privacidade](docs/governance.md)
+- [Diagnóstico do código atual](docs/audit-2026-12-04.md)
+- [Manual de marca](marca.md)
+- [Como contribuir](CONTRIBUTING.md) e [instruções para agentes](AGENTS.md)
+
+A plataforma de vagas é um projeto separado: [backend](https://github.com/CriciDev/vagas-backend) e [frontend](https://github.com/CriciDev/vagas-frontend). A futura página `/vagas` mostrará “Em construção” e os dois links para contribuição. Nenhuma gestão de vagas neste site.
+
+O projeto oficial de origem é [CriciDev/site](https://github.com/CriciDev/site); este repositório é um fork. A licença MIT existente permanece inalterada.
+
 O projeto usa:
 
 - Go
@@ -52,6 +72,8 @@ Os atalhos principais são:
 - `make dev`: hot reload no host
 - `make dev-docker`: hot reload no Docker
 - `make test`: testes Go
+- `make check`: fmt, vet, testes Go e build
+- `node --test assets/js/analytics.test.js`: testes JS existentes (Node.js com suporte a node:test; fora de `make check`)
 - `make build`: build local em `tmp/site`
 
 ### Com Go
@@ -158,11 +180,13 @@ Eventos registrados:
 - `session_end`
 - `click`
 
+O backend também aceita `heartbeat`; o script atual não o envia.
+
 Os eventos são salvos nas tabelas `events` e `sessions`.
 
 ## HTMX
 
-O `htmx` já é carregado na home via CDN e fica disponível para uso em qualquer tela nova.
+HTMX e Alpine.js são carregados via CDN na home. Ainda não existe um layout compartilhado entre páginas. Na evolução, preservar a renderização no servidor e revisar dependências externas.
 
 ## Templates
 
@@ -179,3 +203,7 @@ No fluxo de desenvolvimento com `./scripts/dev`, isso acontece automaticamente.
 ## Build
 
 O `Dockerfile` compila o binário a partir de `./cmd/site`.
+
+## Qualidade e operação
+
+Valide localmente com `make check`, `node --test assets/js/analytics.test.js`, `templ generate` (quando alterar templates) e `docker compose build` quando aplicável. O workflow existente em `.github/workflows/ci.yml` dispara em pull requests e push na main; discutir com os mantenedores custo e política de execução antes de alterar ou acionar automações. Hooks locais ainda não estão documentados.

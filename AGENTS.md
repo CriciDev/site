@@ -1,5 +1,12 @@
 # AGENTS.md
 
+Última atualização: 04/12/2026.
+
+## Antes de implementar
+- Leia [README](README.md), [produto](docs/product.md), [arquitetura](docs/architecture.md), [roadmap](docs/roadmap.md), [governança](docs/governance.md) e [marca](marca.md). O diagnóstico base está em [docs/audit-2026-12-04.md](docs/audit-2026-12-04.md).
+- WhatsApp é a base da comunidade; o site complementa o grupo. Não implemente chat, feed social, fórum, cadastro geral obrigatório, mensagens privadas ou vagas locais. A página /vagas é apenas um placeholder “Em construção” com os dois links oficiais de contribuição.
+- Diferencie requisitos propostos e implementados. Preserve licença MIT, autoria, identidade, canais oficiais e fluxo de contribuição; não altere o upstream sem autorização.
+
 ## Contexto
 - Site oficial da comunidade Criciúma Devs.
 - Stack: Go, `templ`, HTMX, SQLite e Docker.
@@ -51,3 +58,12 @@
 - Evite renomeações amplas sem necessidade.
 - Preserve o comportamento visual e os fluxos existentes.
 - Se uma mudança exigir quebra, sinalize antes.
+
+## Evolução e qualidade
+- Preserve Go, templ, HTMX, SQLite, Docker e CSS camelCase. Use Go idiomático, SQL parametrizado, serviços e repositórios proporcionais à necessidade; SSR e melhoria progressiva. Não introduza SPA, ORM, microserviços ou frameworks sem decisão registrada.
+- Crie layout e componentes compartilhados quando houver mais páginas; não editar arquivos gerados manualmente. Não invente dados, contagens, fotos, parceiros ou eventos públicos.
+- Priorize mobile, navegação por teclado, foco visível, contraste, alt, formulários com labels, reduced motion; WCAG 2.2 AA como meta proposta. Verifique a jornada de entrar no WhatsApp, descobrir evento, ver galeria, contribuir e operar conteúdo.
+- Autorização e validação no servidor, CSRF nos formulários administrativos, limites de abuso, URLs seguras, logs sem dados privados. Migrações versionadas e não destrutivas com testes de upgrade e backup/restore. Não sincronize números, conversas ou membros do WhatsApp.
+- Execute `make check` e `node --test assets/js/analytics.test.js` (requer Node.js; não incluído no Makefile). Se alterar templates, rode `templ generate`; se pertinente, `docker compose build`. Confirme os estados vazio, erro, sucesso e acesso indevido; registre evidência e limitações.
+- Hooks pre-commit/pre-push e lint adicional não estão configurados; propor gates locais reproduzíveis. Não inventar comandos ou omitir falhas. Evitar criar, habilitar ou disparar GitHub Actions por custo; Gitea Actions em runner próprio só mediante aprovação. Não remover o workflow existente sem acordo dos mantenedores.
+- Atualize documentação e testes com a mudança; inclua data real, ADR para decisão difícil de reverter e PR com evidência de validação. Respeite o escopo comunitário e mantenha todos os requisitos necessários disponíveis neste repo.

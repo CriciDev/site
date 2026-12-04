@@ -1,0 +1,21 @@
+# Contribua com o Criciúma Devs
+
+Elaborado em 04/12/2026. Guia proposto para colaboração; respeite as regras do projeto oficial [CriciDev/site](https://github.com/CriciDev/site).
+
+O WhatsApp é a base da comunidade; use o convite publicado na home oficial para conversar, sugerir encontros e conhecer pessoas. O site é construído em público para apoiar essa convivência. Você pode contribuir com código, design, conteúdo, revisão, fotografia autorizada, palestras, espaços ou ideias. Não é necessário ter GitHub para fazer parte do grupo.
+
+## Código
+
+Leia README, AGENTS, marca.md e docs/product.md. Discuta mudanças maiores no grupo/issue do repositório oficial. Faça branch pequena com escopo, use os comandos reais do README e preserve Go/templ/HTMX, CSS camelCase e MIT. Se editar .templ, rode templ generate; execute make check e node --test assets/js/analytics.test.js; verifique Docker quando aplicável. Registre o que foi testado e limitações. PR com propósito, mudança, screenshots quando visual, testes e pendências; não inclua segredos, banco local ou dados de participantes. Evite acionar CI pago sem aprovação. Contribuição ao upstream segue revisão da comunidade; este fork não substitui o oficial.
+
+## Eventos, mídia e conteúdo
+
+Sugira no WhatsApp ou canal oficial. Envie dados completos, autoria e links, material com permissão de publicação; não publique conversas, telefones, fotos sem direito de uso ou informação privada. Para retirada de conteúdo, contate os mantenedores pelo canal oficial. Consulte docs/governance.md.
+
+## Projeto de vagas
+
+O site não implementa vagas. Contribua diretamente nos projetos separados:
+- [Backend de vagas](https://github.com/CriciDev/vagas-backend)
+- [Frontend de vagas](https://github.com/CriciDev/vagas-frontend)
+
+Obrigado por construir com a comunidade.

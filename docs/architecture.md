@@ -1,0 +1,48 @@
+# Arquitetura e operação propostas
+
+Elaborado em 04/12/2026. Não constitui arquitetura já implementada; ver [diagnóstico](audit-2026-12-04.md) e [produto](product.md).
+
+## Decisão de base
+
+Preservar o monólito Go 1.26, net/http, templ, HTMX, SQLite modernc, CSS e Docker. O volume esperado inicialmente não justifica SPA, microserviços, ORM ou PostgreSQL. Não substituir a base nem a licença comunitária. Reconsiderar SQLite apenas com evidência de concorrência, volume, operação ou necessidade de múltiplas réplicas. Registrar ADR se mudar a decisão.
+
+O WhatsApp é externo e central para conversa; o site não acessa grupos, mensagens, contatos ou usuários. Vagas é projeto separado: somente links públicos na página /vagas, sem API, banco, autenticação ou fluxo compartilhado. GitHub é origem dos repositórios, não identidade obrigatória da comunidade.
+
+## Organização sugerida
+
+Manter cmd/site, internal/app (bootstrap), internal/server (HTTP), internal/analytics e pages/home. Evoluir incrementalmente: pages/layout e componentes compartilhados, pages/events, gallery, projects, jobs, about e admin; internal/content (serviços e regras), internal/auth (somente administração), internal/media (armazenamento e validação), internal/storage ou repositórios SQLite, db/migrations. Nomes finais adaptados ao código, sem pastas vazias nem abstração sem uso.
+
+Handlers validam entrada e respondem HTML SSR/fragmentos HTMX; serviços concentram regras e autorização; repositórios usam database/sql parametrizado. Rotas HTTP por método, 404/405 consistentes, redirects seguros, formulários comuns como fallback. HTMX para filtros, formulários e feedback sem perda de URL/histórico. JS pequeno e sem dependência obrigatória para navegar no conteúdo público.
+
+## Dados propostos
+
+| Entidade | Dados principais |
+| --- | --- |
+| events_community | id, slug único, título, descrição, tipo, formato, início/fim UTC, timezone, local/link, origem, estado, capa, publicação |
+| albums | id, slug, event_id opcional, título, data, capa, estado |
+| media | id, album_id, tipo, chave/URL validada, alt, legenda, crédito, ordem, estado, referência privada de autorização |
+| projects | id, slug, título, resumo, tecnologias, status, links oficiais, publicado |
+| partners | nome, categoria, site, logo autorizado, ordem, publicado |
+| resources | título, tipo, link, autor/crédito, event_id opcional, publicado (fase posterior) |
+| admins / sessions_admin | identidade administrativa, papel, sessão revogável e expiração |
+| content_settings | links e conteúdo público editável com validação |
+| audit_log | agente administrativo, ação, tipo/id do recurso, instante, motivo quando pertinente |
+| removal_requests | referência de conteúdo, contato privado mínimo, estado e resolução (se formulário aprovado) |
+
+Tabelas existentes sessions/events são de analytics: preservar e diferenciar do domínio de eventos. Migrações numeradas, idempotência, foreign keys em conexões, transações, constraints, índices por slug/status/data, UTC e exibição local. Planejar upgrade sem destruir dados de analytics; backups testados; WAL e estratégia segura de snapshot, não copiar arquivo aberto isoladamente. Nada de tabelas de vagas, membros de WhatsApp ou contas públicas no escopo inicial.
+
+## Administração, segurança e privacidade
+
+Antes de publicar admin, definir bootstrap seguro (sem senha padrão), identidade/autenticação, recuperação, sessões com cookies HttpOnly/Secure/SameSite, expiração e logout, CSRF, controle de acesso servidor a servidor e permissões mínimas. Preferir conta administrativa restrita com solução simples revisada; OAuth GitHub opcional somente para admins se aprovado. Rate limit para login, analytics e formulários; validar corpo, MIME e tamanho; não aceitar caminhos/HTML/URLs arbitrários; proteção XSS, redirects, upload e travessia de diretório. Logs sem segredos nem contato pessoal; auditoria de alterações e exclusões. Segredos em ambiente/bootstrap; configurações editoriais no admin. HTTPS no proxy, security headers, CSP compatível com templ/HTMX e bibliotecas revisadas. Manter dados privados fora de páginas e caches públicos.
+
+Mídias: começar com armazenamento persistente local configurado e backup ou bucket S3 compatível quando aprovado. Não gravar no filesystem efêmero do container nem no Git. Limites propostos para piloto: imagem até 10 MB, formatos JPEG/PNG/WebP validados e reprocessados; gerar miniaturas e versões responsivas, remover EXIF/localização, rejeitar SVG e arquivos executáveis de upload, não servir originais não tratados. Vídeos inicialmente por links oficiais sem autoplay; evitar embeds rastreadores por padrão; upload direto futuro exige decisão de custo, moderação e armazenamento.
+
+Analytics: revisar minimização (não enviar query strings, referrer completo, texto livre ou dados pessoais; reduzir user-agent), consentimento/base adequada, retenção e purge antes de expandir. Identificador aleatório não deve ser tratado como anonimato garantido. Separar métricas de CTA de ingresso confirmado no grupo: site não conhece membros nem mensagens. Contar clique como clique, não adesão. Limitar ingestão e duplicatas, testar retorno de aba e navegação multipágina.
+
+## SEO, desempenho e acessibilidade
+
+SSR, title/description/canonical/OG por página; sitemap.xml e robots.txt; dados estruturados Organization e Event somente para conteúdo real e publicado; evitar indexar admin/rascunhos; URLs estáveis e redirects quando necessário. Centralizar URL pública e canais, confirmar domínio antes de produção. Reduzir logos grandes, lazy-load da galeria, dimensões explícitas, imagens responsivas, fontes e scripts locais ou dependências auditadas. Medir mobile com rede limitada e dispositivos reais: metas propostas LCP ≤2,5s, INP ≤200ms, CLS ≤0,1 no p75 quando houver dados de campo; antes disso testes de laboratório como aproximação. Testar teclado, foco, contraste, reduced motion, alt, navegação sem JS; não alegar conformidade sem auditoria.
+
+## Operação e testes
+
+Preservar comandos do README, health check e persistência Docker. Adicionar ao plano de implantação migração/backups, rollback, TLS, volume de mídia, health, logs e graceful shutdown. Separar dev/homologação/produção; fixtures sintéticas; restaurar backup em ambiente isolado antes de upgrade relevante. Não acionar serviços externos pagos sem acordo. O workflow GitHub existente deve ser avaliado com mantenedores; preferir gates locais. Testes unitários de regras, integração HTTP/SQLite, autorização, upload, migração, filtros, datas/fuso, .ics, estados de página, link WhatsApp e links de vagas, browser mobile e desktop. Rodar make check e testes JS; adicionar format-check não mutável, geração determinística de templ e hooks quando implementados. Registrar comandos e resultados reais.

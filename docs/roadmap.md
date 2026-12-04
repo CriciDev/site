@@ -1,0 +1,40 @@
+# Roadmap e aceite
+
+Elaborado em 04/12/2026. Prioridades sugeridas após a revisão do código; nenhuma etapa nova é declarada entregue. [Produto](product.md) | [Arquitetura](architecture.md) | [Governança](governance.md).
+
+## Etapa 0: alinhar e preservar
+
+- Confirmar com mantenedores a evolução, canais e domínio, responsabilidade editorial, política de privacidade/imagem e ambiente. Preservar stack, marca, MIT e links upstream.
+- Reproduzir make check, testes JS e build Docker em checkout limpo; registrar evidência. Revisar divergências do diagnóstico, padronizar gates locais, testar migrações e recuperação.
+- Aceite: base testada; decisões e pendências registradas; nenhuma alteração destrutiva ou workflow novo.
+
+## Etapa 1: site público útil (prioridade máxima)
+
+- Layout compartilhado, navegação mobile e desktop, CTA WhatsApp visível, páginas /eventos, /galeria, /projetos, /vagas, /sobre e canais/apoio. Preservar links anteriores quando possível.
+- /vagas: texto “Em construção”, links exatos https://github.com/CriciDev/vagas-backend e https://github.com/CriciDev/vagas-frontend, CTA WhatsApp. Sem módulo de vagas, formulário, candidatura, integração ou coleta de currículos.
+- Home com próximo evento real, projetos reais e últimos álbuns ou estados vazios honestos; links compartilháveis e SEO por página.
+- Aceite: visitante navega sem login e sem JS nos fluxos essenciais; chega ao grupo em um clique a partir da home; ambas as URLs de vagas corretas e utilizáveis; páginas vazias não inventam dados; 404 e mobile verificados. Sem duplicar chat ou cadastro de membros.
+
+## Etapa 2: publicar e manter eventos e galeria
+
+- Migrações, administração restrita, autenticação/CSRF/permissões e CRUD editorial de eventos, álbuns, mídia, projetos, parceiros e configurações.
+- Calendário e filtros de eventos, detalhes, cancelamento, .ics, participação via link externo/WhatsApp; álbum por evento com fotos tratadas, créditos, alt e links de materiais.
+- Aceite: criar rascunho, visualizar, publicar, editar, despublicar e excluir conforme papel; conteúdo rascunho nunca público; ordenar corretamente datas e álbuns; inscrições externas explícitas; mídia inválida/privada bloqueada; fluxo de remoção; backup e restore demonstrados. Nenhuma conta geral.
+
+## Etapa 3: fortalecer o ecossistema
+
+- Catálogo de projetos com tecnologias, status e chamada de contribuição; retrospectivas e acervo de palestras, materiais, recursos e parceiros regionais. Sugestões e voluntariado via grupo, eventualmente formulário mínimo.
+- Aceite: projeto e material têm origem e CTA corretos; parceiros reais autorizados; conteúdo atualizado por responsáveis; páginas pesquisáveis e acessíveis; nenhum dado pessoal sem necessidade.
+
+## Etapa 4: aprimorar conforme demanda
+
+- Avaliar calendário assinado, mostruário opt-in de colaboradores e newsletter, somente com necessidade demonstrada. Avaliar inscrições/check-in próprios apenas se ferramentas externas e WhatsApp não atenderem. Projeto de vagas segue seu roadmap independente.
+- Aceite: feedback de membros e organizadores, necessidade comprovada, custo/privacidade aceitos e escopo registrado. Chat, fórum, rede social, scraping de WhatsApp e replicação de vagas permanecem fora de escopo.
+
+## Definição de pronto
+
+Funcionalidade com requisito, implementação, teste e evidência; acessibilidade e UX mobile/desktop verificadas; navegação sem JS para leitura/participação; fluxos de erro/vazio/sucesso e permissão; privacidade, migrations/backups quando pertinentes; README/AGENTS/spec atualizados. Gates reais: make check, node --test assets/js/analytics.test.js, templ generate quando pertinente e docker compose build. Se uma validação não puder rodar, informar exatamente por quê. Não marcar etapa concluída só por escrever documentação. Priorizar PRs pequenos, revisão comunitária e execução local; não disparar CI hospedado sem acordo.
+
+## Indicadores propostos
+
+Cliques de saída para WhatsApp, visualizações de eventos e álbuns, cliques para projetos e repositórios de vagas, quantidade de eventos publicados/realizados, frequência de atualização do site, feedback qualitativo dos organizadores. Cliques não equivalem a novos membros ou candidaturas. Sem meta numérica fictícia; estabelecer baseline após publicação e política de privacidade aprovada. Sucesso: site reduz dúvidas repetidas no grupo, facilita encontros e dá visibilidade ao trabalho da comunidade.
