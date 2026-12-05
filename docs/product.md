@@ -1,6 +1,6 @@
 # Produto: Criciúma Devs, extensão digital da comunidade
 
-Elaborado em 04/12/2026. Atualizado em 05/12/2026. Status: diretrizes de produto confirmadas e funcionalidades complementares propostas, não implementadas. As seis etapas de planejamento estão aprovadas; consulte [registro de decisões](decisions.md). Consulte [diagnóstico](audit-2026-12-04.md) e [marca](../marca.md).
+Elaborado em 04/12/2026. Atualizado em 05/12/2026. Este documento define o produto, com seis etapas de planejamento aprovadas. Consulte [registro de decisões](decisions.md), [matriz de implementação e aceite](acceptance.md) e [marca](../marca.md).
 
 ## Direção confirmada
 

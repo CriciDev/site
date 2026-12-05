@@ -2,7 +2,7 @@
 
 Criado em 04/12/2026. Última atualização: 05/12/2026.
 
-Este registro diferencia decisões aprovadas das propostas de implementação. As etapas abaixo são de planejamento, não de entrega de código. A especificação funcional permanece em [product.md](product.md).
+Este registro contém as decisões de planejamento e os refinamentos aprovados. A especificação funcional permanece em [product.md](product.md). O estado de entrega do código está na [matriz de aceite](acceptance.md).
 
 ## Premissas aprovadas
 

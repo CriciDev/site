@@ -1,6 +1,6 @@
 # Guia de implementação e orquestração
 
-Elaborado em 04/12/2026. Atualizado em 05/12/2026. Planejamento aprovado em seis etapas (68 escolhas). Nenhuma funcionalidade nova é declarada implementada por este documento.
+Elaborado em 04/12/2026. Atualizado em 05/12/2026. Planejamento aprovado em seis etapas (68 escolhas). O estado da implementação e seus testes estão na [matriz de aceite](acceptance.md).
 
 ## Fontes canônicas
 

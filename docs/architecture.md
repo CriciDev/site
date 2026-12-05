@@ -1,12 +1,20 @@
 # Arquitetura e operação
 
-Elaborado em 04/12/2026. Atualizado em 05/12/2026. Não constitui arquitetura já implementada; ver [diagnóstico](audit-2026-12-04.md) e [produto](product.md).
+Elaborado em 04/12/2026. Atualizado em 05/12/2026. A tabela de dados documenta a proposta original. Consulte [produto](product.md), [diagnóstico inicial](audit-2026-12-04.md) e [matriz de aceite](acceptance.md) para o estado verificável da implementação.
 
 ## Decisão de base
 
 Preservar o monólito Go 1.26, net/http, templ, HTMX, SQLite modernc, CSS e Docker. O volume esperado inicialmente não justifica SPA, microserviços, ORM ou PostgreSQL. Não substituir a base nem a licença comunitária. Reconsiderar SQLite apenas com evidência de concorrência, volume, operação ou necessidade de múltiplas réplicas. Registrar ADR se mudar a decisão.
 
 O WhatsApp é externo e central para conversa; o site não acessa grupos, mensagens, contatos ou usuários. Vagas é projeto separado: somente links públicos na página /vagas, sem API, banco, autenticação ou fluxo compartilhado. GitHub é origem dos repositórios, não identidade obrigatória da comunidade.
+
+## ADR 001 · Publicação por revisões e objetos privados
+
+Aceito para a implementação em 05/12/2026. Os tipos editoriais compartilham identidade, slug estável e regras de revisão. `content_documents` aponta para a revisão atual e para a revisão pública. Os campos permitidos são definidos e validados por cada módulo Go e armazenados em `content_revisions`. Previews, comparação e restauração usam o mesmo tipo editorial. Uma edição em revisão mantém a publicação anterior. Remoções definitivas reservam a URL e aplicam a revogação a revisões e backups posteriores. O CMS usa HTML renderizado no servidor e campos definidos no código.
+
+Solicitações, sessões, arquivos e cache do GitHub têm tabelas próprias. Propostas ficam privadas e podem se vincular a um rascunho sem copiar dados de contato. A foto ou PDF publicado referencia um objeto privado por identificador. A entrega consulta o registro público e o direito vigente. O inventário preserva o backend de origem. A transição de backend exige copiar, verificar os objetos de destino e atualizar as referências de uma vez.
+
+O modelo reduz duplicação de estados e permissões entre domínios. Filtros públicos aplicam regras de agenda, cronologia e direitos usando os snapshots publicados. Se o acervo ultrapassar a capacidade de leitura demonstrada em homologação, indexe os campos mais consultados em projeções persistentes, com a revisão publicada como fonte.
 
 ## Organização sugerida
 

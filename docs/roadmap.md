@@ -1,6 +1,6 @@
 # Roadmap e aceite
 
-Elaborado em 04/12/2026. Atualizado em 05/12/2026. Prioridades sugeridas após a revisão do código; nenhuma etapa nova é declarada entregue. [Decisões de planejamento](decisions.md) (6/6 etapas aprovadas; não corresponde às etapas de implementação abaixo) | [Produto](product.md) | [Arquitetura](architecture.md) | [Governança](governance.md).
+Elaborado em 04/12/2026. Atualizado em 05/12/2026. As etapas abaixo definem as prioridades e a conclusão esperada. Para o andamento da branch e a evidência de homologação, use a [matriz de aceite](acceptance.md). [Decisões de planejamento](decisions.md) · [Produto](product.md) · [Arquitetura](architecture.md) · [Governança](governance.md)
 
 ## Marco visual aprovado (05/12/2026)
 

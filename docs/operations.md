@@ -1,21 +1,41 @@
 # Operação, implantação e recuperação
 
-Elaborado em 04/12/2026. Especificação de operação aprovada em conceito na etapa 6; comandos novos, serviços e procedimentos abaixo são entregáveis a implementar e validar, não funcionalidades já instaladas. Leia [decisões](decisions.md), [arquitetura](architecture.md) e [roadmap](roadmap.md).
+Elaborado em 04/12/2026. Atualizado na branch de implementação em 05/12/2026. O roteiro prepara a homologação isolada. Consulte [decisões](decisions.md), [arquitetura](architecture.md) e [evidências de aceite](acceptance.md).
+
+## Configuração da aplicação
+
+| Variáveis | Uso |
+| --- | --- |
+| `ADDR`, `DB_PATH` | Bind do servidor e arquivo SQLite. No Compose, `:8080` e `/data/cricidev.db`. |
+| `PUBLIC_URL`, `SITE_NOINDEX`, `SITE_JOBS_DISABLED` | Origem HTTPS pública ou HTTP em loopback. Use `SITE_NOINDEX=1` em homologação. Use `SITE_JOBS_DISABLED=1` em testes sem integrações e no primeiro boot após restauração. |
+| `APP_VERSION` | Identificação opcional da imagem no manifesto de backup. |
+| `GITHUB_CLIENT_ID`, `GITHUB_CLIENT_SECRET`, `GITHUB_BOOTSTRAP_IDS` | Credenciais da OAuth App e lista CSV de IDs numéricos iniciais. Callback em `${PUBLIC_URL}/admin/oauth/callback`. Cada sessão consulta a autorização local. |
+| `MEDIA_BACKEND`, `MEDIA_DIR` | `local` por padrão, `s3` para S3 ou R2. O volume de mídia local padrão fica ao lado do SQLite. No Compose, `/data/media`. |
+| `MEDIA_S3_ENDPOINT`, `MEDIA_S3_REGION`, `MEDIA_S3_BUCKET`, `MEDIA_S3_PREFIX` | Origem da API de objetos e namespace privado. Para R2, informe o endpoint da conta e região `auto`. |
+| `MEDIA_S3_ACCESS_KEY`, `MEDIA_S3_SECRET_KEY`, `MEDIA_S3_SESSION_TOKEN` | Credenciais de infraestrutura para objetos privados. A última é opcional. |
+| `SMTP_MASTER_KEY`, `SMTP_ALLOWED_HOSTS`, `SMTP_PRIVATE_RELAY_HOSTS`, `SMTP_TEST_RECIPIENTS` | Chave de 32 bytes em Base64 e listas CSV exatas. A primeira é necessária para gravar e usar senha SMTP. Limite relay e destinos de teste aos previamente autorizados. |
+| `BACKUP_LOCAL_DIR`, `BACKUP_EXTERNAL_DIR`, `BACKUP_KEY`, `BACKUP_HOUR`, `BACKUP_RETENTION_DAYS` | Destinos de cópia, chave externa e janela. Use volume externo separado e confira o estado da cópia no painel. [Backup e restauração](backup.md) |
+
+Configure a OAuth App de homologação com callback HTTPS no domínio escolhido. No primeiro boot, o bootstrap concede acesso apenas aos IDs indicados. Depois, use `/admin/acessos` para os demais responsáveis e revogações. Designe os administradores que podem atuar em casos restritos e configure e-mails individuais autorizados. O proxy deve omitir de logs a query do callback OAuth e dados de formulário. Após recuperação, abra uma sessão GitHub nova.
 
 ## Docker/Coolify
 
 - Preservar Dockerfile/Compose e Go SSR. Implantar o serviço em Coolify com domínio e HTTPS confirmados pelos mantenedores; homologação isolada de produção. Health check /health, logs sem dados pessoais, desligamento gracioso, migração versionada e rollback. Verificar TLS e origem pública de callbacks OAuth atrás do proxy.
 - Persistir SQLite, mídia local e diretório de trabalho necessário em volumes separados ou estrutura equivalente, nunca filesystem efêmero; UID/permissões adequados. Uma instância ativa para SQLite; não escalar réplicas compartilhando arquivo sem ADR e testes.
-- Variáveis atuais reais: ADDR e DB_PATH. Preservar compatibilidade. Nomes de novas configurações devem ser definidos e documentados na implementação; não inventar comando pronto. Bootstrap/segredos: URL pública, IDs GitHub autorizados iniciais, credenciais OAuth, backend/storage, credenciais S3 quando aplicável, chave mestre de cifragem SMTP, destino e credenciais de backup externo. Usar secrets do ambiente/Coolify, nunca Git ou logs.
+- Configure `PUBLIC_URL` no proxy HTTPS e aponte o health check para `/health`. O container também executa `/app/site health`. `DB_PATH` e `MEDIA_DIR` continuam no volume persistente após upgrade. Injete os segredos pelo ambiente ou pelo Coolify.
 - Não implantar produção, adquirir plano, configurar conta externa ou alterar o upstream sem autorização. Acesso a Coolify e credenciais reais ainda não foram fornecidos/validados nesta revisão.
 
 ## Armazenamento de fotos e PDFs
 
 Suportar dois adaptadores reais: volume local persistente e S3 compatível/R2. Selecionar configuração operacional de backend; credenciais protegidas fora do painel. Usar interface comum, IDs opacos e metadados no SQLite, inventário por backend/chave, quarentena privada, validação/reprocessamento, hashes e autorização na entrega. Vídeos são exclusivamente externos. Não misturar mídia privada e pública por permissões de bucket. Servir arquivos com Content-Type/Content-Disposition corretos, sem conteúdo ativo executável.
 
-Para mudança de backend: colocar alteração em manutenção ou coordenar escritas, inventariar objetos e referências, copiar/verificar tamanho e hash, testar leitura e remoção com dados sintéticos, comutar após validação, manter origem durante janela de rollback protegida, descartar somente após autorização e retenção. Não considerar trocar uma variável suficiente para migrar arquivos. A configuração efetiva de bucket/endpoint ou volume é pendente de ambiente.
+Para mudar de backend, pare a aplicação que escreve no volume e mantenha o acesso aos dois destinos privados. Execute `go run ./cmd/site media-migrate s3` ou `go run ./cmd/site media-migrate local` com o mesmo `DB_PATH` e a configuração dos dois destinos. O comando confere tamanho e hash após cópia e atualiza as referências em transação. Configure `MEDIA_BACKEND` no próximo boot e confira leitura e remoção com dados autorizados. Preserve a origem durante a janela de rollback. Para voltar, use `media-migrate` com o backend anterior e ajuste novamente `MEDIA_BACKEND` antes de iniciar.
+
+O backend S3 usa o SDK oficial da AWS para Go. O processamento de fotos usa `golang.org/x/image` para decodificar WebP e gerar derivados. O bucket de homologação, as credenciais e a retenção final das cópias ainda dependem do ambiente escolhido.
 
 ## SMTP administrável
+
+O administrador configura a entrega em `/admin/smtp`. A senha é gravada com AES-GCM mediante chave injetada externamente. Para girar a chave, configure a nova chave e grave novamente a senha. Preserve a chave anterior separadamente durante a janela de recuperação das cópias cifradas com ela. Consulte `/admin/smtp/entregas` para falhas, tentativas e entregas incertas. Em caso incerto, confira o relay antes de reenviar.
 
 Administrador configura host, porta, remetente, TLS e autenticação. Senha/credencial é campo somente escrita, cifrada autenticadamente em repouso com chave externa ao SQLite; mascarar interface, nunca devolver valor em claro, nem incluir segredo em versões/auditoria/logs/exportação. Separar rotação de chave de alteração de credencial; prever recuperação segura da chave sem armazená-la junto com o backup. Validar TLS (sem downgrade inseguro) e destinos SMTP permitidos; bloquear acesso indevido a endereços internos/metadata e limitar conexões/testes. Relay interno explicitamente autorizado pode ser permitido por configuração segura de infraestrutura. Teste com destino autorizado e conteúdo não sensível. Notificações mínimas com link protegido; nova solicitação permanece no banco mesmo se SMTP indisponível. Outbox persistente, retry limitado e estado de falha visível, com rechecagem de destinatários autorizados. Não enviar e-mails de teste para usuários reais sem autorização.
 
@@ -27,11 +47,13 @@ Administrador ajusta limites de fotos/PDFs dentro de tetos técnicos que não po
 
 - GitHub público: atualização diária com cache persistente, último sucesso, erro não sensível, rate limit e retry/backoff limitado. Nenhum webhook ou escrita; não atualizar a cada visita. Se falhar, manter último snapshot e indicar data.
 - Outbox: processamento periódico/contínuo controlado, idempotência, retry e dead-letter/estado de falha; sem duplicar envio desnecessariamente.
-- Retenção: executar política por categoria aprovada, considerar exceções e exclusões de derivados; log mínimo da execução.
+- Retenção: defina prazos em `/admin/retencao` e publique a política de privacidade no CMS para ativar o descarte periódico por categoria. A tarefa usa os prazos cadastrados, respeita suspensões e registra contagens de exclusão. O SQLite usa `secure_delete` para gravações novas. A recuperação reaplica exclusões a partir da fonte autoritativa.
 - Backup: diário, automatizado, consistente e com cópia externa protegida. Usar mecanismo de backup online SQLite suportado ou parada coordenada; não copiar somente arquivo principal aberto com WAL ativo. Criar manifesto de versão do app/schema, data, hashes, referências/objetos e configurações não secretas; coordenar snapshot de mídia e banco para evitar referências órfãs. Externo em domínio de falha separado, cifrado, acesso mínimo, verificação de integridade e retenção configurável conforme política. Segredos/chaves de recuperação sob procedimento separado; não armazenar chave de decifração no mesmo pacote. Registrar sucesso somente após validar cópia externa, registrar falha e alertar responsáveis.
 - Evitar duplicidade de jobs após restart, impedir execuções concorrentes perigosas e não bloquear servidor durante trabalho longo. Parâmetros de execução e evidência visíveis apenas a responsáveis autorizados.
 
 ## Restauração e rollback
+
+Use o [procedimento de backup e restauração](backup.md) para a cópia manual, a tarefa diária e o ensaio em um destino isolado.
 
 Teste periódico obrigatório em ambiente isolado; sugestão operacional inicial trimestral e após mudanças relevantes em storage/migrações/backup, sujeita a aprovação. Definir RPO/RTO, retenção, agenda, responsáveis e destino externo antes de produção.
 
