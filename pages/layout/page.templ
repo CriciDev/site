@@ -1,0 +1,168 @@
+package layout
+
+import "strings"
+
+templ Page(meta Meta, theme string, settings Settings, path string, body templ.Component) {
+	{{
+		scheme, background := "dark", "#07111f"
+		target, label, glyph := "light", "Usar tema claro", "☀︎"
+		if theme == "light" {
+			scheme, background = "light", "#ffffff"
+			target, label, glyph = "dark", "Usar tema escuro", "☾"
+		}
+		links := publicNav
+		if meta.Admin {
+			links = adminNav
+		}
+	}}
+	<!doctype html>
+	<html lang="pt-BR" data-theme={ scheme }>
+		<head>
+			<meta charset="utf-8"/>
+			<meta name="viewport" content="width=device-width, initial-scale=1"/>
+			<meta name="color-scheme" content={ scheme }/>
+			<meta name="theme-color" content={ background }/>
+			<title>{ meta.Title }</title>
+			if meta.Description != "" {
+				<meta name="description" content={ meta.Description }/>
+			}
+			if meta.Admin || meta.NoIndex {
+				<meta name="robots" content="noindex,nofollow"/>
+			} else {
+				<meta name="robots" content="index,follow,max-image-preview:large"/>
+				if meta.Canonical != "" {
+					<link rel="canonical" href={ meta.Canonical }/>
+					<meta property="og:url" content={ meta.Canonical }/>
+				}
+				<meta property="og:locale" content="pt_BR"/>
+				<meta property="og:site_name" content="Criciúma Devs"/>
+				<meta property="og:type" content="website"/>
+				<meta property="og:title" content={ meta.Title }/>
+				<meta property="og:description" content={ meta.Description }/>
+				if meta.Image != "" {
+					{{
+						imageAlt := meta.Title
+						if strings.HasSuffix(meta.Image, "/assets/img/logo-header.png") {
+							imageAlt = "Marca do Criciúma Devs"
+						}
+					}}
+					<meta property="og:image" content={ meta.Image }/>
+					<meta property="og:image:alt" content={ imageAlt }/>
+					<meta name="twitter:card" content="summary_large_image"/>
+					<meta name="twitter:image" content={ meta.Image }/>
+					<meta name="twitter:image:alt" content={ imageAlt }/>
+				}
+				if meta.Structured != nil {
+					@templ.JSONScript("", meta.Structured).WithType("application/ld+json")
+				}
+			}
+			<link rel="icon" type="image/png" href="/assets/img/logo-small.png"/>
+			<link rel="preconnect" href="https://fonts.googleapis.com"/>
+			<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin/>
+			<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=JetBrains+Mono:wght@400;500;600&amp;family=Space+Grotesk:wght@400;500;700&amp;display=swap"/>
+			<link rel="stylesheet" href="/assets/css/app.css"/>
+			if activeSection(route(path), "/eventos") {
+				<link rel="stylesheet" href="/assets/css/agenda.css"/>
+			}
+			if activeSection(route(path), "/galeria") {
+				<link rel="stylesheet" href="/assets/css/media.css"/>
+			}
+			if activeSection(route(path), "/retrospectiva") {
+				<link rel="stylesheet" href="/assets/css/recap.css"/>
+			}
+			<meta name="htmx-config" content='{"allowEval":false,"allowScriptTags":false,"includeIndicatorStyles":false,"selfRequestsOnly":true}'/>
+			<script defer src="https://unpkg.com/htmx.org@1.9.12/dist/htmx.min.js" integrity="sha384-ujb1lZYygJmzgSwoxRggbCHcjc0rB2XoQrxeTUQyRjrOnlCoYta87iKBWq3EsdM2" crossorigin="anonymous"></script>
+			<script defer src="/assets/js/navigation.js"></script>
+			if !meta.Admin && !meta.NoIndex {
+				<script defer src="/assets/js/analytics.js"></script>
+				if route(path) == "/" {
+					<script defer src="/assets/js/carousel.js"></script>
+				}
+			}
+		</head>
+		<body>
+			<a class="skipLink" href="#conteudo">Ir para o conteúdo</a>
+			<header class="topBar">
+				<div class="shell topBarInner">
+					<a class="brand" href="/">
+						<img src="/assets/img/logo-small.png" width="96" height="96" alt=""/>
+						<span>Criciúma Devs</span>
+					</a>
+					<nav class="siteNav navDesktop" aria-label="Navegação principal">
+						@navLinks(links, route(path))
+					</nav>
+					<div class="topBarActions">
+						<form class="themeForm" method="post" action="/tema">
+							<input type="hidden" name="return_to" value={ path }/>
+							<button class="themeToggle" type="submit" name="theme" value={ target } title={ label }>
+								<span aria-hidden="true">{ glyph }</span>
+								<span class="visuallyHidden">{ label }</span>
+							</button>
+						</form>
+						if !meta.Admin && settings.WhatsApp != "" {
+							<a class="button buttonPrimary headerWhatsApp" data-track="cta_join_header" href={ settings.WhatsApp }>Entrar no WhatsApp</a>
+						}
+						<details class="navDisclosure">
+							<summary class="navToggle" aria-controls="menuPrincipal">
+								<span class="menuGlyph" aria-hidden="true"><span></span><span></span><span></span></span>
+								<span class="visuallyHidden">Menu principal</span>
+							</summary>
+							<nav id="menuPrincipal" class="siteNav navMobile" aria-label="Navegação principal">
+								@navLinks(links, route(path))
+								if !meta.Admin && settings.WhatsApp != "" {
+									<a class="button buttonPrimary" data-track="cta_join_menu" href={ settings.WhatsApp }>Entrar no WhatsApp</a>
+								}
+							</nav>
+						</details>
+					</div>
+				</div>
+			</header>
+			<main id="conteudo" tabindex="-1">
+				@body
+			</main>
+			if meta.Admin {
+				<footer class="footer">
+					<div class="shell footerInner">
+						<a class="footerBrand" href="/">Criciúma Devs</a>
+						<a href="/">Ver site público</a>
+					</div>
+				</footer>
+			} else {
+				@footer(settings)
+			}
+		</body>
+	</html>
+}
+
+templ navLinks(items []navItem, current string) {
+	for _, item := range items {
+		<a class={ templ.KV("navLinkActive", activeSection(current, item.URL)) } href={ item.URL } if current == item.URL {
+			aria-current="page"
+		}>{ item.Label }</a>
+	}
+}
+
+templ footer(settings Settings) {
+	<footer class="footer">
+		<div class="shell footerInner">
+			<div>
+				<a class="footerBrand" href="/">Criciúma Devs</a>
+				<p class="muted">Criciúma e Sul de Santa Catarina.</p>
+			</div>
+			<nav class="footerNav" aria-label="Recursos da comunidade">
+				<a href="/ecossistema">Ecossistema</a>
+				<a href="/conhecimento">Conhecimento</a>
+				<a href="/colaboradores">Colaboradores</a>
+				<a href="/apoie">Apoie</a>
+			</nav>
+			<nav class="footerNav" aria-label="Contato e políticas">
+				<a href="/contato">Contato</a>
+				<a href="/conduta">Código de conduta</a>
+				<a href="/privacidade">Privacidade</a>
+				if settings.GitHub != "" {
+					<a data-track="cta_github_footer" href={ settings.GitHub }>GitHub</a>
+				}
+			</nav>
+		</div>
+	</footer>
+}

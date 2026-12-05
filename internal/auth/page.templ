@@ -1,0 +1,103 @@
+package auth
+
+import "strconv"
+
+templ loginPage(enabled bool, next, message string) {
+	<section class="section shell" aria-labelledby="adminLoginTitle">
+		<div class="pageIntro">
+			<h1 id="adminLoginTitle">Acesso administrativo</h1>
+			if message != "" {
+				<p role="alert">{ message }</p>
+			}
+			if enabled {
+				<p>Use a conta do GitHub autorizada pelos mantenedores.</p>
+				<form method="post" action="/admin/oauth/start">
+					<input type="hidden" name="next" value={ next }/>
+					<button class="button buttonPrimary" type="submit">Entrar com o GitHub</button>
+				</form>
+			} else {
+				<p>O acesso pelo GitHub ainda não está configurado.</p>
+			}
+			<p><a href="/">Voltar ao site</a></p>
+		</div>
+	</section>
+}
+
+templ accessMessage(message string) {
+	<section class="section shell" aria-labelledby="adminMessageTitle">
+		<div class="pageIntro">
+			<h1 id="adminMessageTitle">Acesso administrativo</h1>
+			<p>{ message }</p>
+			<p><a href="/admin/login">Voltar ao início do acesso</a></p>
+		</div>
+	</section>
+}
+
+templ accessesPage(records []accessRecord, csrf, message string, saved bool) {
+	<section class="section shell stack" aria-labelledby="adminAccessTitle">
+		<div class="pageIntro">
+			<p><a href="/admin">Voltar ao painel</a></p>
+			<h1 id="adminAccessTitle">Acessos administrativos</h1>
+			<p>Autorize a conta pelo ID numérico do GitHub. A pessoa entra com essa conta após a autorização.</p>
+			if message != "" {
+				<p role="alert">{ message }</p>
+			}
+			if saved {
+				<p role="status">Acesso salvo.</p>
+			}
+		</div>
+		<div class="stack">
+			<h2>Autorizar conta</h2>
+			<form class="stack" method="post" action="/admin/acessos">
+				<input type="hidden" name="csrf" value={ csrf }/>
+				<input type="hidden" name="active" value="1"/>
+				<label>ID do usuário no GitHub
+					<input type="text" name="github_id" inputmode="numeric" pattern="[0-9]+" maxlength="19" required/>
+				</label>
+				@roleOptions(Editor)
+				<label>E-mail para notificações (opcional)
+					<input type="email" name="notification_email" maxlength="254" autocomplete="off"/>
+				</label>
+				<button class="button buttonPrimary" type="submit">Autorizar conta</button>
+			</form>
+		</div>
+		<div class="stack">
+			<h2>Contas cadastradas</h2>
+			for _, record := range records {
+				@accessForm(record, csrf)
+			}
+		</div>
+	</section>
+}
+
+templ accessForm(record accessRecord, csrf string) {
+	<form class="stack" method="post" action={ "/admin/acessos/" + strconv.FormatInt(record.ID, 10) }>
+		<fieldset class="stack">
+			<legend>
+				if record.Login != "" {
+					{ "@" + record.Login + " · " }
+				}
+				{ "GitHub ID " + strconv.FormatInt(record.ID, 10) }
+			</legend>
+			<input type="hidden" name="csrf" value={ csrf }/>
+			<input type="hidden" name="revision" value={ strconv.FormatInt(record.Revision, 10) }/>
+			@roleOptions(record.Role)
+			<label><input type="checkbox" name="active" value="1" checked?={ record.Active }/> Acesso ativo</label>
+			<label><input type="checkbox" name="restricted" value="1" checked?={ record.Restricted }/> Pessoa designada para casos restritos (administradores)</label>
+			<label>E-mail para notificações (opcional)
+				<input type="email" name="notification_email" value={ record.Email } maxlength="254" autocomplete="off"/>
+			</label>
+			<button class="button buttonSecondary" type="submit">Salvar acesso</button>
+		</fieldset>
+	</form>
+}
+
+templ roleOptions(current string) {
+	<label>Papel administrativo
+		<select name="role" required>
+			<option value={ Editor } selected?={ current == Editor }>Editor</option>
+			<option value={ Organizer } selected?={ current == Organizer }>Organizador</option>
+			<option value={ Admin } selected?={ current == Admin }>Administrador</option>
+		</select>
+	</label>
+}

@@ -1,0 +1,250 @@
+package content
+
+import "strconv"
+
+templ contentIndex(kinds []Kind) {
+	<section class="shell section stack">
+		<header class="pageIntro">
+			<p><a href="/admin">Painel</a></p>
+			<h1>Conteúdo</h1>
+			<p>Prepare, revise e publique o conteúdo do site.</p>
+		</header>
+		<ul class="stack">
+			for _, kind := range kinds {
+				<li><a href={ templ.URL("/admin/conteudo/" + kind.Key) }>{ kind.Label }</a></li>
+			}
+		</ul>
+		<p><a href="/admin/aprovacoes">Ver fila de revisão</a></p>
+	</section>
+}
+
+templ approvalList(documents []Document) {
+	<section class="shell section stack">
+		<header class="pageIntro">
+			<p><a href="/admin/conteudo">Conteúdo</a></p>
+			<h1>Fila de revisão</h1>
+		</header>
+		if len(documents) == 0 {
+			<p>Nenhum conteúdo aguardando revisão no seu escopo.</p>
+		} else {
+			@documentLinks(documents)
+		}
+	</section>
+}
+
+templ documentList(kind Kind, documents []Document, csrf, title, slug, problem string) {
+	<section class="shell section stack">
+		<header class="pageIntro">
+			<p><a href="/admin/conteudo">Conteúdo</a></p>
+			<h1>{ kind.Label }</h1>
+		</header>
+		if len(documents) == 0 {
+			<p>Nenhum registro por aqui ainda.</p>
+		} else {
+			@documentLinks(documents)
+		}
+		<h2>Novo rascunho</h2>
+		if problem != "" {
+			<p role="alert" class="notice noticeError">{ problem }</p>
+		}
+		<form method="post" class="stack">
+			<input type="hidden" name="csrf" value={ csrf }/>
+			<label for="newTitle">Título</label>
+			<input id="newTitle" name="title" type="text" value={ title } maxlength="180" required/>
+			<label for="newSlug">Endereço curto (opcional)</label>
+			<input id="newSlug" name="slug" type="text" value={ slug } maxlength="120" pattern="[a-z0-9]+(-[a-z0-9]+)*" aria-describedby="slugHelp"/>
+			<p id="slugHelp" class="muted">O endereço é gerado pelo título se o campo ficar vazio. O endereço fica reservado após a criação.</p>
+			<div><button class="button buttonPrimary" type="submit">Criar rascunho</button></div>
+		</form>
+	</section>
+}
+
+templ documentLinks(documents []Document) {
+	<ul class="stack">
+		for _, d := range documents {
+			<li>
+				<a href={ templ.URL(editURL(d)) }>{ d.Title }</a>
+				<small class="muted">{ " · " + stateLabel(d.State) }</small>
+			</li>
+		}
+	</ul>
+}
+
+templ editorPage(kind Kind, current, form, publication Document, history []auditEntry, csrf string, publishes, removes bool, problem string) {
+	<section class="shell section stack">
+		<header class="pageIntro">
+			<p><a href={ templ.URL("/admin/conteudo/" + kind.Key) }>{ kind.Label }</a></p>
+			<h1>{ current.Title }</h1>
+			<p>{ stateLabel(current.State) } · <code>{ current.Slug }</code></p>
+			if publication.Revision > 0 {
+				<p><a href={ templ.URL(previewURL(current, publication.Revision)) }>Prévia da versão pública atual</a></p>
+			}
+		</header>
+		if problem != "" {
+			<p role="alert" class="notice noticeError">{ problem }</p>
+		}
+		<form method="post" class="stack">
+			@versionFields(csrf, current.Revision)
+			<label for="editTitle">Título</label>
+			<input id="editTitle" name="title" type="text" value={ form.Title } maxlength="180" required/>
+			for _, field := range kind.Fields {
+				@editField(field, form.Fields[field.Key])
+			}
+			<div class="actions">
+				<button class="button buttonSecondary" name="action" value="save" type="submit">Salvar rascunho</button>
+				<button class="button buttonSecondary" name="action" value="review" type="submit">Enviar para revisão</button>
+				if publishes {
+					<button class="button buttonPrimary" name="action" value="publish" type="submit">Publicar</button>
+				}
+				<a class="button buttonSecondary" href={ templ.URL(previewURL(current, current.Revision)) }>Ver prévia salva</a>
+			</div>
+		</form>
+		if kind.Duplicate != nil {
+			<form method="post" class="actions">
+				@versionFields(csrf, current.Revision)
+				<button class="button buttonSecondary" type="submit" name="action" value="duplicate">Duplicar como rascunho</button>
+				if publication.Revision > 0 && publication.Revision != current.Revision {
+					<button class="button buttonSecondary" type="submit" name="action" value="duplicate-public">Duplicar versão pública</button>
+				}
+			</form>
+		}
+		if publishes && current.State == Review {
+			<form method="post" class="stack">
+				@versionFields(csrf, current.Revision)
+				<label for="returnReason">Motivo da devolução</label>
+				<input id="returnReason" name="reason" type="text" maxlength="600" required/>
+				<div><button class="button buttonSecondary" name="action" value="return" type="submit">Devolver à edição</button></div>
+			</form>
+		}
+		if publishes && publication.Revision > 0 {
+			<form method="post">
+				@versionFields(csrf, current.Revision)
+				<button class="button buttonSecondary" name="action" value="unpublish" type="submit">Despublicar</button>
+			</form>
+		}
+		<section class="stack">
+			<h2>Histórico</h2>
+			<ol class="stack">
+				for _, entry := range history {
+					<li>
+						<a href={ templ.URL(previewURL(current, entry.Revision)) }>{ actionLabel(entry.Action) }</a>
+						<small class="muted">
+							{ " · " + entry.Date }
+							if entry.Actor > 0 {
+								{ " · GitHub ID " + strconv.FormatInt(entry.Actor, 10) }
+							}
+						</small>
+						if entry.Reason != "" {
+							<p>{ entry.Reason }</p>
+						}
+					</li>
+				}
+			</ol>
+		</section>
+		if removes {
+			<details>
+				<summary>Remoção definitiva</summary>
+				<form method="post" class="stack">
+					@versionFields(csrf, current.Revision)
+					<p>Esta ação retira todas as versões do conteúdo e reserva o endereço.</p>
+					<label for="removeConfirm">Digite REMOVER para confirmar</label>
+					<input id="removeConfirm" type="text" name="confirm" pattern="REMOVER" required/>
+					<div><button class="button buttonSecondary" name="action" value="remove" type="submit">Remover conteúdo</button></div>
+				</form>
+			</details>
+		}
+	</section>
+}
+
+templ versionFields(csrf string, revision int64) {
+	<input type="hidden" name="csrf" value={ csrf }/>
+	<input type="hidden" name="revision" value={ strconv.FormatInt(revision, 10) }/>
+}
+
+templ editField(field Field, value string) {
+	if field.Type == "checkbox" {
+		<div>
+			<label>
+				<input type="checkbox" name={ "field_" + field.Key } value="true" checked?={ value == "true" || value == "1" || value == "on" }/>
+				{ field.Label }
+				if field.Required {
+					<small class="muted">(para publicar)</small>
+				}
+			</label>
+			if field.Hint != "" {
+				<p class="muted">{ field.Hint }</p>
+			}
+		</div>
+	} else {
+		<div class="stack">
+			<label for={ "field_" + field.Key }>
+				{ field.Label }
+				if field.Required {
+					<small class="muted">(para publicar)</small>
+				}
+			</label>
+			switch field.Type {
+				case "textarea":
+					<textarea id={ "field_" + field.Key } name={ "field_" + field.Key } rows="5" maxlength="12000">{ value }</textarea>
+				case "select":
+					<select id={ "field_" + field.Key } name={ "field_" + field.Key }>
+						<option value="">Selecione</option>
+						for _, option := range field.Options {
+							<option value={ option.Value } selected?={ option.Value == value }>{ option.Label }</option>
+						}
+					</select>
+				case "number":
+					<input id={ "field_" + field.Key } name={ "field_" + field.Key } type="number" step="any" value={ value }/>
+				default:
+					<input id={ "field_" + field.Key } name={ "field_" + field.Key } type={ field.Type } value={ value }/>
+			}
+			if field.Hint != "" {
+				<p class="muted">{ field.Hint }</p>
+			}
+		</div>
+	}
+}
+
+templ revisionPreview(kind Kind, current, prior Document, csrf string, publishes bool) {
+	<section class="shell section stack">
+		<header class="pageIntro">
+			<p><a href={ templ.URL(editURL(current)) }>Voltar à edição</a></p>
+			<h1>{ prior.Title }</h1>
+			<p>Prévia editorial da revisão { strconv.FormatInt(prior.Revision, 10) } · { stateLabel(prior.State) }</p>
+		</header>
+		<dl class="stack">
+			if current.Title != prior.Title {
+				<dt>Título atual</dt>
+				<dd>{ current.Title }</dd>
+			}
+			for _, field := range kind.Fields {
+				<dt>{ field.Label }</dt>
+				<dd>@displayField(field, prior.Fields[field.Key])</dd>
+				if current.Fields[field.Key] != prior.Fields[field.Key] {
+					<dd><small class="muted">Na revisão atual </small>@displayField(field, current.Fields[field.Key])</dd>
+				}
+			}
+		</dl>
+		if publishes && prior.Revision != current.Revision {
+			<form method="post" action={ templ.URL(editURL(current)) }>
+				@versionFields(csrf, current.Revision)
+				<input type="hidden" name="restore_from" value={ strconv.FormatInt(prior.Revision, 10) }/>
+				<button type="submit" class="button buttonSecondary" name="action" value="restore">Restaurar como rascunho</button>
+			</form>
+		}
+	</section>
+}
+
+templ displayField(field Field, value string) {
+	if value == "" {
+		<span class="muted">Sem preenchimento</span>
+	} else if field.Type == "checkbox" {
+		if value == "true" || value == "1" || value == "on" {
+			<span>Sim</span>
+		} else {
+			<span>Não</span>
+		}
+	} else {
+		<span>{ value }</span>
+	}
+}
