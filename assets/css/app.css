@@ -667,7 +667,6 @@ button[aria-disabled="true"], button:disabled {
 .emptyState {
   padding: 0.9rem 1rem;
   border: 1px solid var(--border);
-  border-left: 3px solid var(--accent);
   border-radius: var(--radius);
   background: var(--surface);
 }

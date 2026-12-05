@@ -58,6 +58,7 @@ O código inicial servia apenas a landing page, arquivos estáticos, `/health` e
 
 - Chromium em 1366×900 e 1440×900 no desktop, com emulação móvel de 390×844 e 393×852. Conferidos os dois temas, o menu, o envio de formulário, a agenda, o painel, a galeria e a retrospectiva. A retrospectiva também foi conferida em 320×680.
 - A agenda e a retrospectiva permitiram filtrar sem JavaScript. O axe registrou zero violações automáticas nos recortes avaliados da home, agenda móvel e retrospectiva móvel. Checks inconclusivos de ícones foram complementados por contraste manual. A inspeção também cobriu navegação por teclado, foco, contraste e movimento reduzido.
+- Os estados vazios usam contorno uniforme de 1 px. A agenda foi conferida nos dois temas a 390 px e 1440 px. O detector Impeccable retornou zero achados em `assets/css/app.css`.
 - Em uma amostra local da home em 390 px, com cache frio, 150 ms de RTT, 200 kB/s de download, 90 kB/s de upload e CPU a 4×, LCP de 692 ms e CLS de 0. As medições são de laboratório. INP, dados de campo e dispositivos físicos aguardam homologação.
 
 O [procedimento de operação](operations.md) identifica a configuração requerida para o piloto. A plataforma permanece em preparação para revisão e homologação comunitária.
