@@ -1,0 +1,351 @@
+package requests
+
+import (
+	"strconv"
+
+	"cricidev/site/internal/auth"
+)
+
+templ queuePage(view queueView) {
+	<section class="shell section">
+		<header class="pageIntro">
+			<h1>Central de solicitações</h1>
+			<p>Triagem, notificações e encaminhamentos da comunidade.</p>
+		</header>
+		if view.IntakeSuccess {
+			<p role="status">Solicitação registrada.</p>
+		}
+		if view.User.Role != auth.Editor {
+			<p class="actions">
+				<a class="button buttonSecondary" href="/admin/solicitacoes/nova">Registrar pedido do WhatsApp</a>
+				<a class="button buttonSecondary" href="/admin/midia/enviar">Registrar mídia recebida</a>
+			</p>
+		}
+		if view.User.Role == auth.Admin {
+			<p><a href="/admin/retencao">Configurar retenção</a> · <a href="/admin/smtp">Configurar e-mail</a></p>
+		}
+		<form class="formGrid" method="get" action="/admin/solicitacoes" aria-label="Filtrar solicitações">
+			<div class="formField">
+				<label for="queueType">Tipo</label>
+				<select id="queueType" name="tipo">
+					<option value="">Todos os tipos autorizados</option>
+					@options(view.Kinds, view.Filter.Kind)
+				</select>
+			</div>
+			<div class="formField">
+				<label for="queueStatus">Situação</label>
+				<select id="queueStatus" name="situacao">
+					<option value="">Todas</option>
+					@options(statuses, view.Filter.Status)
+				</select>
+			</div>
+			<div class="formField">
+				<label for="queuePriority">Prioridade</label>
+				<select id="queuePriority" name="prioridade">
+					<option value="">Todas</option>
+					@options(priorities, view.Filter.Priority)
+				</select>
+			</div>
+			<div class="formField">
+				<label for="queueAssignee">Responsável</label>
+				<select id="queueAssignee" name="responsavel">
+					<option value="">Todas as atribuições</option>
+					<option value="mine" selected?={ view.Filter.Assignment == "mine" }>Atribuídas a mim</option>
+					<option value="unassigned" selected?={ view.Filter.Assignment == "unassigned" }>Sem responsável</option>
+					for _, person := range view.Assignees {
+						<option value={ strconv.FormatInt(person.ID, 10) } selected?={ view.Filter.Assignment == strconv.FormatInt(person.ID, 10) }>
+							{ person.Login }
+						</option>
+					}
+				</select>
+			</div>
+			<div class="formField">
+				<label for="queueDate">Data de entrada</label>
+				<input id="queueDate" type="date" name="data" value={ view.Filter.Date }/>
+			</div>
+			<label><input type="checkbox" name="pendentes" value="1" checked?={ view.Filter.Pending }/> Somente pendentes</label>
+			<label><input type="checkbox" name="notificacoes" value="1" checked?={ view.Filter.Unread }/> Notificações não lidas</label>
+			<div class="actions">
+				<button class="button buttonPrimary" type="submit">Filtrar</button>
+				<a class="button buttonSecondary" href="/admin/solicitacoes">Limpar filtros</a>
+			</div>
+		</form>
+		if len(view.Requests) == 0 {
+			<p>Nenhuma solicitação encontrada neste recorte.</p>
+		} else {
+			<ul class="stack">
+				for _, request := range view.Requests {
+					<li>
+						<a href={ templ.URL(requestLink(queuePath, request.ID)) }>
+							if request.Title == "" {
+								{ label(kinds, request.Type) }
+							} else {
+								{ request.Title }
+							}
+						</a>
+						if request.Unread {
+							<strong> · Não lida</strong>
+						}
+						<p class="muted">
+							{ label(kinds, request.Type) } · { label(statuses, request.Status) } · { label(priorities, request.Priority) }
+							· <time datetime={ request.CreatedAt.UTC().Format("2006-01-02T15:04:05Z07:00") }>{ dateLabel(request.CreatedAt) }</time>
+						</p>
+					</li>
+				}
+			</ul>
+		}
+		if view.Previous != "" || view.Next != "" {
+			<nav aria-label="Páginas de solicitações" class="actions">
+				if view.Previous != "" {
+					<a class="button buttonSecondary" href={ templ.URL(view.Previous) }>Página anterior</a>
+				}
+				if view.Next != "" {
+					<a class="button buttonSecondary" href={ templ.URL(view.Next) }>Próxima página</a>
+				}
+			</nav>
+		}
+	</section>
+}
+
+templ options(values []option, current string) {
+	for _, item := range values {
+		<option value={ item.Value } selected?={ item.Value == current }>{ item.Label }</option>
+	}
+}
+
+templ intakePage(allowed []option, sub Submission, csrf, message string) {
+	<section class="shell section">
+		<header class="pageIntro">
+			<h1>Registrar pedido do WhatsApp</h1>
+			<p>Resuma o que a pessoa solicitou e registre apenas o contato necessário para responder.</p>
+		</header>
+		@formMessage(message)
+		<form class="stack" action="/admin/solicitacoes/nova" method="post">
+			<input type="hidden" name="csrf" value={ csrf }/>
+			<label for="intakeType">Tipo</label>
+			<select id="intakeType" name="type" required>
+				<option value="">Selecione</option>
+				@options(allowed, sub.Type)
+			</select>
+			<label for="intakeName">Nome</label>
+			<input id="intakeName" name="name" maxlength="120" value={ sub.Name } required/>
+			<label for="intakeContact">E-mail ou WhatsApp autorizado para retorno</label>
+			<input id="intakeContact" name="contact" maxlength="180" value={ sub.Contact } required/>
+			<label for="intakeTitle">Assunto</label>
+			<input id="intakeTitle" name="title" maxlength="140" value={ sub.Title } required/>
+			<label for="intakeDescription">Descrição</label>
+			<textarea id="intakeDescription" name="description" rows="5" maxlength="6000" required>{ sub.Description }</textarea>
+			<button class="button buttonPrimary" type="submit">Salvar solicitação</button>
+		</form>
+		<p><a href="/admin/solicitacoes">Voltar à central</a></p>
+	</section>
+}
+
+templ detailPage(view detailView, title string) {
+	<section class="shell section">
+		<p><a href="/admin/solicitacoes">Voltar à central</a></p>
+		<header class="pageIntro">
+			<h1>{ title }</h1>
+			<p>{ label(kinds, view.Request.Type) } · { label(statuses, view.Request.Status) } · { label(priorities, view.Request.Priority) }</p>
+		</header>
+		@formMessage(view.Message)
+		<p class="muted">Recebida em { dateLabel(view.Request.CreatedAt) }
+			if view.Request.Origin == WhatsApp {
+				pelo WhatsApp.
+			} else {
+				pelo formulário público.
+			}
+		</p>
+		if view.Request.Unread {
+			<form action={ templ.URL(requestLink(queuePath, view.Request.ID)) } method="post">
+				@hiddenFields(view)
+				<button class="button buttonSecondary" type="submit" name="action" value="read">Marcar como lida</button>
+			</form>
+		}
+		if view.Request.LinkedID != 0 {
+			<p><a href={ templ.URL(editorLink(view.Request.LinkedKind, view.Request.LinkedID)) }>Abrir o conteúdo vinculado no CMS</a></p>
+		}
+		if CanModerate(view.User, view.Request.Type) {
+			@moderation(view)
+		}
+	</section>
+}
+
+templ moderation(view detailView) {
+	<section class="stack" aria-label="Dados privados">
+		<h2>{ view.Request.Title }</h2>
+		<p>{ view.Request.Description }</p>
+		if view.Request.Extra != "" {
+			<p>{ view.Request.Extra }</p>
+		}
+		if view.Request.Name != "" || view.Request.Contact != "" {
+			<dl>
+				if view.Request.Name != "" {
+					<dt>Nome informado</dt><dd>{ view.Request.Name }</dd>
+				}
+				if view.Request.Contact != "" {
+					<dt>Contato privado</dt><dd>{ view.Request.Contact }</dd>
+				}
+			</dl>
+		}
+		if view.Request.Type == Media {
+			<p><a href={ templ.URL(requestLink("/admin/midia/solicitacoes", view.Request.ID)) }>Revisar os registros de mídia</a></p>
+			if len(view.Request.Attachments) > 0 {
+				<ul>
+					for i, asset := range view.Request.Attachments {
+						<li><a href={ templ.URL("/admin/midia/quarentena/" + asset) }>Abrir anexo { strconv.Itoa(i + 1) }</a></li>
+					}
+				</ul>
+			}
+		}
+	</section>
+	<h2>Triagem</h2>
+	<form class="stack" action={ templ.URL(requestLink(queuePath, view.Request.ID)) } method="post">
+		@hiddenFields(view)
+		<label for="detailStatus">Situação</label>
+		<select id="detailStatus" name="status">
+			@options(nextStatuses(view.Request.Status), view.Request.Status)
+		</select>
+		<label for="detailPriority">Prioridade</label>
+		<select id="detailPriority" name="priority">
+			@options(priorities, view.Request.Priority)
+		</select>
+		<label for="detailAssignee">Responsável</label>
+		<select id="detailAssignee" name="assignee">
+			<option value="0">Sem responsável</option>
+			for _, person := range view.Assignees {
+				<option value={ strconv.FormatInt(person.ID, 10) } selected?={ person.ID == view.Request.AssigneeID }>{ person.Login }</option>
+			}
+		</select>
+		if view.Request.Type == Project {
+			<p class="muted">Aprove o encaminhamento depois de confirmar a adoção oficial pelos mantenedores.</p>
+		}
+		<button class="button buttonPrimary" type="submit" name="action" value="route">Salvar triagem</button>
+	</form>
+	if view.Request.Status == approved && view.Request.LinkedID == 0 && draftKind(view.Request.Type) != "" {
+		<h2>Encaminhamento editorial</h2>
+		<form class="stack" action={ templ.URL(requestLink(queuePath, view.Request.ID)) } method="post">
+			@hiddenFields(view)
+			<label for="editorialTitle">Título do novo rascunho</label>
+			<input id="editorialTitle" name="editorial_title" maxlength="140" required/>
+			<p class="muted">Use um título editorial que possa ser público e revise os fatos no CMS.</p>
+			<button class="button buttonPrimary" type="submit" name="action" value="link">Criar rascunho vinculado</button>
+		</form>
+		if len(view.LinkOptions) > 0 {
+			<form class="stack" action={ templ.URL(requestLink(queuePath, view.Request.ID)) } method="post">
+				@hiddenFields(view)
+				<label for="existing">Conteúdo existente</label>
+				<select id="existing" name="existing" required>
+					<option value="">Selecione</option>
+					for _, target := range view.LinkOptions {
+						<option value={ strconv.FormatInt(target.ID, 10) }>{ target.Title }</option>
+					}
+				</select>
+				<button class="button buttonSecondary" type="submit" name="action" value="link">Vincular conteúdo existente</button>
+			</form>
+		}
+	}
+	if restricted(view.Request.Type) {
+		<h2>Impedimento</h2>
+		<form class="stack" action={ templ.URL(requestLink(queuePath, view.Request.ID)) } method="post">
+			@hiddenFields(view)
+			<label for="conflict">Pessoa que deve deixar de ter acesso a este caso</label>
+			<select id="conflict" name="conflict" required>
+				<option value="">Selecione</option>
+				for _, person := range view.Assignees {
+					<option value={ strconv.FormatInt(person.ID, 10) }>{ person.Login }</option>
+				}
+			</select>
+			<p class="muted">Você pode registrar o próprio impedimento. O acesso da pessoa selecionada termina ao salvar.</p>
+			<button class="button buttonSecondary" type="submit" name="action" value="conflict">Registrar impedimento</button>
+		</form>
+	}
+	if view.User.Role == auth.Admin {
+		@retentionHold(view)
+	}
+	<h2 id="requestHistory">Comentários e histórico</h2>
+	<form class="stack" action={ templ.URL(requestLink(queuePath, view.Request.ID)) } method="post">
+		@hiddenFields(view)
+		<label for="detailComment">Comentário interno</label>
+		<textarea id="detailComment" name="comment" rows="3" maxlength="3000" required></textarea>
+		<button class="button buttonSecondary" type="submit" name="action" value="comment">Adicionar comentário</button>
+	</form>
+	if len(view.History) == 0 {
+		<p class="muted">Nenhuma alteração de triagem registrada.</p>
+	} else {
+		<ol class="stack">
+			for _, item := range view.History {
+				<li>
+					<strong>{ item.Action }</strong>
+					if item.Detail != "" {
+						<p>{ item.Detail }</p>
+					}
+					<small>{ item.Author } · { dateLabel(item.CreatedAt) }</small>
+				</li>
+			}
+		</ol>
+	}
+	if view.HistoryPrevious != "" || view.HistoryNext != "" {
+		<nav class="actions" aria-label="Páginas do histórico">
+			if view.HistoryPrevious != "" {
+				<a href={ templ.URL(view.HistoryPrevious) }>Página anterior do histórico</a>
+			}
+			if view.HistoryNext != "" {
+				<a href={ templ.URL(view.HistoryNext) }>Próxima página do histórico</a>
+			}
+		</nav>
+	}
+}
+
+templ hiddenFields(view detailView) {
+	<input type="hidden" name="csrf" value={ view.CSRF }/>
+	<input type="hidden" name="version" value={ strconv.FormatInt(view.Request.Version, 10) }/>
+}
+
+templ retentionHold(view detailView) {
+	<details>
+		<summary>Retenção excepcional</summary>
+		if !view.Request.HoldUntil.IsZero() {
+			<p>Suspensão programada até { dateLabel(view.Request.HoldUntil) }. { view.Request.HoldReason }</p>
+			<form action={ templ.URL(requestLink(queuePath, view.Request.ID)) } method="post">
+				@hiddenFields(view)
+				<button class="button buttonSecondary" type="submit" name="action" value="release">Encerrar suspensão</button>
+			</form>
+		}
+		<form class="stack" action={ templ.URL(requestLink(queuePath, view.Request.ID)) } method="post">
+			@hiddenFields(view)
+			<label for="holdDays">Suspender descarte por quantos dias?</label>
+			<input id="holdDays" name="days" type="number" min="1" max="365" required/>
+			<label for="holdReason">Justificativa</label>
+			<textarea id="holdReason" name="reason" rows="2" maxlength="800" required></textarea>
+			<button class="button buttonSecondary" type="submit" name="action" value="hold">Suspender descarte</button>
+		</form>
+	</details>
+}
+
+templ retentionPage(policies []policy, csrf, message string, success bool) {
+	<section class="shell section">
+		<p><a href="/admin/solicitacoes">Voltar à central</a></p>
+		<header class="pageIntro">
+			<h1>Retenção de dados</h1>
+			<p>Nas solicitações, o prazo começa no encerramento ou na rejeição. Revise estes valores com os responsáveis pela política antes da publicação.</p>
+		</header>
+		@formMessage(message)
+		if success {
+			<p role="status">Prazo atualizado.</p>
+		}
+		<ul class="stack">
+			for _, item := range policies {
+				<li>
+					<form class="actions" action="/admin/retencao" method="post">
+						<input type="hidden" name="csrf" value={ csrf }/>
+						<input type="hidden" name="category" value={ item.Category }/>
+						<label for={ "retention-" + item.Category }>{ item.Label } (dias)</label>
+						<input id={ "retention-" + item.Category } name="days" type="number" min="1" max="3650" required value={ strconv.Itoa(item.Days) }/>
+						<button class="button buttonSecondary" type="submit" aria-label={ "Salvar prazo de " + item.Label }>Salvar prazo</button>
+					</form>
+				</li>
+			}
+		</ul>
+	</section>
+}
