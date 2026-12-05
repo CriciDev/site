@@ -2,11 +2,11 @@
 
 Site oficial da comunidade Criciúma Devs.
 
-Última atualização: 04/12/2026.
+Última atualização: 05/12/2026.
 
 **O WhatsApp é a base da comunidade.** O site é seu complemento público: apresenta a comunidade, facilita a entrada no grupo, divulga eventos, preserva fotos e materiais e dá visibilidade aos projetos coletivos. Não é uma rede social independente.
 
-A etapa 1 aprovou a manutenção da marca, tema exclusivamente escuro, pt-BR, público amplo de tecnologia no Sul de SC, home dinâmica, páginas independentes, acesso público sem cadastro de membros e prioridade mobile-first.
+A etapa 1 aprovou a manutenção da marca, tema escuro (revisado em 05/12: dark padrão e tema claro opcional), pt-BR, público amplo de tecnologia no Sul de SC, home dinâmica, páginas independentes, acesso público sem cadastro de membros e prioridade mobile-first.
 
 A etapa 2 aprovou eventos próprios e parceiros, lista e calendário mensal, categorias editáveis, duplicação de edições, histórico completo, galeria e materiais vinculados, sugestões de eventos e captação de palestras capazes de originar novos encontros. Inscrições e pagamentos são externos; não há confirmação de presença no site.
 
@@ -20,6 +20,10 @@ A etapa 6 aprovou preservação da stack e MIT, armazenamento local/S3/R2 config
 
 **Estado atual:** landing page e analytics próprios. As novas páginas e fluxos descritos na documentação são requisitos de evolução, ainda não implementados.
 
+## Branch de implementação
+
+Trabalhar exclusivamente em `feat/community-platform`, que contém a documentação aprovada e a revisão visual de 05/12/2026. A branch `docs/community-platform-2026-12-04` permanece intacta para o [PR de documentação #20](https://github.com/CriciDev/site/pull/20); `main` não deve ser alterada. A referência visual foi aprovada em conversa, sem incluir imagens ou páginas conceituais no GitHub. Implementar as páginas reais conforme [direção visual](docs/visual-direction.md). Dark é padrão; light/white mode opcional com preferência persistida.
+
 ## Documentação de produto
 
 - [Visão, escopo e experiência](docs/product.md)
@@ -28,6 +32,7 @@ A etapa 6 aprovou preservação da stack e MIT, armazenamento local/S3/R2 config
 - [Roadmap e critérios de aceite](docs/roadmap.md)
 - [Operação, implantação e recuperação](docs/operations.md)
 - [Guia de implementação e prompt para Codex](docs/implementation.md)
+- [Direção visual aprovada e temas](docs/visual-direction.md)
 - [Governança, conteúdo e privacidade](docs/governance.md)
 - [Diagnóstico do código atual](docs/audit-2026-12-04.md)
 - [Manual de marca](marca.md)

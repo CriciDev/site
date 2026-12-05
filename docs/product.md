@@ -1,6 +1,6 @@
 # Produto: Criciúma Devs, extensão digital da comunidade
 
-Elaborado em 04/12/2026. Status: diretrizes de produto confirmadas e funcionalidades complementares propostas, não implementadas. As seis etapas de planejamento estão aprovadas; consulte [registro de decisões](decisions.md). Consulte [diagnóstico](audit-2026-12-04.md) e [marca](../marca.md).
+Elaborado em 04/12/2026. Atualizado em 05/12/2026. Status: diretrizes de produto confirmadas e funcionalidades complementares propostas, não implementadas. As seis etapas de planejamento estão aprovadas; consulte [registro de decisões](decisions.md). Consulte [diagnóstico](audit-2026-12-04.md) e [marca](../marca.md).
 
 ## Direção confirmada
 
@@ -12,7 +12,11 @@ Preservar o posicionamento “Código, gente e Criciúma.”, a marca escura com
 
 ## Identidade e experiência aprovadas (etapa 1)
 
-Preservar a identidade atual e aprimorar o design: tema exclusivamente escuro, interface em português brasileiro, moderna, interativa e com personalidade dev; animações sutis e acessíveis. Site totalmente público, sem cadastro de membros, inclusive opcional. Páginas independentes com menu principal consistente e home dinâmica com próximos eventos, fotos, projetos e novidades editoriais. Mobile-first com adaptação a computadores. A autenticação administrativa permanece separada do acesso público e é exclusiva pelo GitHub autorizado. Perfis de participantes, contas públicas, login Google e integração de identidade com vagas foram explicitamente excluídos do escopo atual na etapa 5. A decisão é detalhada em [decisions.md](decisions.md).
+Preservar a identidade atual e aprimorar o design: tema escuro por padrão e claro/branco opcional persistido, interface em português brasileiro, moderna, interativa e com personalidade dev; animações sutis e acessíveis. Site totalmente público, sem cadastro de membros, inclusive opcional. Páginas independentes com menu principal consistente e home dinâmica com próximos eventos, fotos, projetos e novidades editoriais. Mobile-first com adaptação a computadores. A autenticação administrativa permanece separada do acesso público e é exclusiva pelo GitHub autorizado. Perfis de participantes, contas públicas, login Google e integração de identidade com vagas foram explicitamente excluídos do escopo atual na etapa 5. A decisão é detalhada em [decisions.md](decisions.md).
+
+## Direção visual aprovada
+
+Aplicar [visual-direction.md](visual-direction.md): composição editorial leve, mais quadrada, fotos autênticas quando disponíveis, agenda em lista, elementos de terminal discretos, microinterações acessíveis, dark padrão e white mode opcional sem conta. Usar a marca original; não adicionar mockups ao repositório. A aprovação visual autoriza implementar os módulos reais, não publicar.
 
 ## Jornadas
 
@@ -65,7 +69,7 @@ Menu principal enxuto: Eventos, Galeria, Projetos, Vagas, Sobre; CTA amarelo “
 
 ### Home
 
-Hero curto, novidades editoriais reais e atualizáveis, CTA primário para WhatsApp (não formulário de cadastro), secundário para eventos. Mostrar próximo evento com data e local; últimos registros da galeria; projetos em destaque; como ajudar; seção de parceiros somente quando reais e aprovados. Se não houver evento, mostrar “Nenhum encontro marcado ainda. Tem ideia de tema? Compartilhe no grupo.” Se não houver fotos, usar o estado vazio da marca “A galeria ainda está compilando”, sem fotos fictícias. Nenhum contador de membros sem fonte e autorização. Não usar WhatsApp como condição para ler páginas públicas.
+Hero editorial conforme direção visual, fotografia/carrossel somente com registros autênticos e alternativa tipográfica quando não houver fotos; faixa de terminal leve, agenda em lista, novidades reais e atualizáveis, CTA primário para WhatsApp (não formulário de cadastro), secundário para eventos. Mostrar próximo evento com data e local; últimos registros da galeria; projetos em destaque; como ajudar; seção de parceiros somente quando reais e aprovados. Se não houver evento, mostrar “Nenhum encontro marcado ainda. Tem ideia de tema? Compartilhe no grupo.” Se não houver fotos, usar o estado vazio da marca “A galeria ainda está compilando”, sem fotos fictícias. Nenhum contador de membros sem fonte e autorização. Não usar WhatsApp como condição para ler páginas públicas.
 
 ### Eventos (etapa 2 aprovada)
 
@@ -179,7 +183,7 @@ História e propósito; instruções de entrada no grupo; código de conduta; ma
 
 ### Administração e governança (etapa 5 aprovada)
 
-**Painel:** dashboard responsivo em pt-BR e tema escuro, gestão de eventos/categorias/programação/palestras, galeria e moderação, projetos/repositórios, empresas, instituições, comunidades parceiras, biblioteca, colaboradores editoriais, retrospectivas, apoiadores, páginas/textos, configurações, usuários administrativos, aprovações, histórico e analytics. A central de solicitações é o ponto de entrada do trabalho cotidiano. Sem editor visual genérico ou cadastro público.
+**Painel:** dashboard responsivo em pt-BR, dark padrão e tema claro opcional, gestão de eventos/categorias/programação/palestras, galeria e moderação, projetos/repositórios, empresas, instituições, comunidades parceiras, biblioteca, colaboradores editoriais, retrospectivas, apoiadores, páginas/textos, configurações, usuários administrativos, aprovações, histórico e analytics. A central de solicitações é o ponto de entrada do trabalho cotidiano. Sem editor visual genérico ou cadastro público.
 
 **Acesso:** exclusivamente login GitHub por responsáveis previamente autorizados. Identidade do GitHub validada por ID estável, não somente nome de usuário/e-mail. Administrador, organizador e editor são os três papéis predefinidos; matriz operacional proposta em governance.md. Conta não autorizada não entra no painel nem gera cadastro automaticamente. Autorização por ação no servidor, não por ocultação visual. Somente administradores podem gerenciar papéis e configurações críticas. Revogar acesso e sessões ao desligar responsável; bootstrap seguro documentado. Visitante continua sem login inclusive para sugerir eventos, palestras, projetos, enviar mídia ou denunciar. Não implementar perfil de participante, painel de membros, login Google ou integração de contas com vagas. Reconhecimento editorial de colaboradores não gera conta.
 

@@ -1,6 +1,6 @@
 # Arquitetura e operação
 
-Elaborado em 04/12/2026. Não constitui arquitetura já implementada; ver [diagnóstico](audit-2026-12-04.md) e [produto](product.md).
+Elaborado em 04/12/2026. Atualizado em 05/12/2026. Não constitui arquitetura já implementada; ver [diagnóstico](audit-2026-12-04.md) e [produto](product.md).
 
 ## Decisão de base
 
@@ -78,6 +78,10 @@ Notificação e outbox persistentes: gravar nova solicitação e evento de notif
 Apenas repositórios públicos vinculados a projetos oficialmente adotados. Validar owner/repo e host permitido; usar API oficial do GitHub em leitura, com timeouts, limites, paginação e cache no servidor. Consumir metadados (descrição, linguagens, stars, contribuidores públicos), issues abertas selecionadas por labels/curadoria e eventos/atividade públicos relevantes, distinguindo PRs de issues. Nenhuma escrita, webhook obrigatório, scraping, acesso a repositórios privados, execução de código ou cópia integral de discussões. Se usar credencial para limites de API, deve ficar apenas no servidor, com menor privilégio e sem acesso desnecessário a recursos privados. Atualizar diariamente em job persistente/controlado, sem webhooks e sem chamadas por visita; retry com backoff e limites em falhas, mantendo último cache válido. Credencial opcional de leitura pública mínima fora do painel, nunca reaproveitar token OAuth de administrador. Registrar timestamp/fonte; servir último snapshot válido com indicação de desatualização quando API falhar, retornar estados vazios honestos quando não houver dados. Tratar conteúdo externo como não confiável, escapar HTML, validar links e respeitar rate limits; não buscar hosts arbitrários.
 
 Propostas de projeto e dados de contato ficam restritos à moderação; somente projetos aprovados e marcados como oficiais aparecem em catálogo, buscas, sitemap e home. Não copiar proposta privada para registro público sem revisão editorial. O cadastro editorial de colaboradores é diferente de usuário, identidade de autenticação ou membro de grupo; autoria pública e créditos exigem autorização apropriada. Diretório do ecossistema diferencia tipo, cidade, categoria e vínculo confirmado com a comunidade; empresas gratuitas sem cobrança/promoção de vagas. Biblioteca usa classificação editorial, recursos de evento já existentes, PDFs tratados conforme etapa 3 e links oficiais; não criar plataforma de publicação por visitantes. Campos/esquema são propostas técnicas; papéis, retenção e aprovação seguem etapa 5 e governance.md.
+
+## Sistema visual e tema
+
+Layout compartilhado templ e tokens CSS em dois temas, escuro padrão e claro opcional. Persistência de preferência no navegador, sem conta de membro, com valor validado, aplicação antes da pintura inicial e fallback dark. Não adotar framework JS adicional. Ver [direção visual aprovada](visual-direction.md) para detalhes, movimento, contraste e aceite. Testar ausência de preferência, alternância, recarga, navegação, SSR, mobile/desktop e reduced motion; preservar logos oficiais e não versionar mockups. Dados demonstrativos não são conteúdo real.
 
 ## SEO, desempenho e acessibilidade
 

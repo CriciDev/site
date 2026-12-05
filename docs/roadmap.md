@@ -1,6 +1,10 @@
 # Roadmap e aceite
 
-Elaborado em 04/12/2026. Prioridades sugeridas após a revisão do código; nenhuma etapa nova é declarada entregue. [Decisões de planejamento](decisions.md) (6/6 etapas aprovadas; não corresponde às etapas de implementação abaixo) | [Produto](product.md) | [Arquitetura](architecture.md) | [Governança](governance.md).
+Elaborado em 04/12/2026. Atualizado em 05/12/2026. Prioridades sugeridas após a revisão do código; nenhuma etapa nova é declarada entregue. [Decisões de planejamento](decisions.md) (6/6 etapas aprovadas; não corresponde às etapas de implementação abaixo) | [Produto](product.md) | [Arquitetura](architecture.md) | [Governança](governance.md).
+
+## Marco visual aprovado (05/12/2026)
+
+Conceito aprovado na conversa, sem imagens ou páginas de protótipo no GitHub. Implementação real autorizada na branch feat/community-platform; documentação em revisão e main preservadas. [Direção visual](visual-direction.md), incluindo tema claro opcional com dark padrão. Este marco não comprova implementação nem homologação.
 
 ## Etapa 0: alinhar e preservar
 
@@ -10,10 +14,10 @@ Elaborado em 04/12/2026. Prioridades sugeridas após a revisão do código; nenh
 
 ## Etapa 1: site público útil (prioridade máxima)
 
-- Layout compartilhado em pt-BR, identidade atual exclusivamente escura, navegação mobile-first e desktop, CTA WhatsApp visível, páginas /eventos, /galeria, /projetos, /vagas, /sobre e canais/apoio. Preservar links anteriores quando possível.
+- Layout compartilhado em pt-BR, identidade atual com dark padrão e tema claro opcional, navegação mobile-first e desktop, CTA WhatsApp visível, alternador de tema persistido e componentes mais quadrados/arejados com microinterações acessíveis, páginas /eventos, /galeria, /projetos, /vagas, /sobre e canais/apoio. Preservar links anteriores quando possível.
 - /vagas: texto “Em construção”, links exatos https://github.com/CriciDev/vagas-backend e https://github.com/CriciDev/vagas-frontend, CTA WhatsApp. Sem módulo de vagas, formulário, candidatura, integração ou coleta de currículos.
 - Home dinâmica com próximo evento real, projetos reais, novidades editoriais e últimos registros da galeria ou estados vazios honestos; links compartilháveis e SEO por página.
-- Aceite: visitante navega sem login e sem JS nos fluxos essenciais; chega ao grupo em um clique a partir da home; ambas as URLs de vagas corretas e utilizáveis; páginas vazias não inventam dados; 404 e mobile verificados. Sem duplicar chat ou cadastro de membros.
+- Aceite: primeira visita dark, alternância claro/escuro persistida e contraste/acessibilidade em ambos; fidelidade à direção visual verificada no navegador; visitante navega sem login e sem JS nos fluxos essenciais; chega ao grupo em um clique a partir da home; ambas as URLs de vagas corretas e utilizáveis; páginas vazias não inventam dados; 404 e mobile verificados. Sem duplicar chat ou cadastro de membros.
 
 ## Etapa 2: publicar e manter eventos e galeria
 
