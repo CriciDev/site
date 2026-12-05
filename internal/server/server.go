@@ -1,38 +1,69 @@
 package server
 
 import (
-	"database/sql"
 	"encoding/json"
-	"errors"
 	"net/http"
-	"strings"
+	"path"
 	"time"
 
+	"cricidev/site/internal/agenda"
 	"cricidev/site/internal/analytics"
-	home "cricidev/site/pages/home"
+	"cricidev/site/internal/auth"
+	"cricidev/site/internal/backup"
+	"cricidev/site/internal/catalog"
+	"cricidev/site/internal/content"
+	"cricidev/site/internal/mail"
+	"cricidev/site/internal/media"
+	"cricidev/site/internal/recap"
+	"cricidev/site/internal/requests"
+	"cricidev/site/internal/web"
 )
 
 type Server struct {
-	mux *http.ServeMux
+	handler http.Handler
 }
 
-func New(store *analytics.Store) *Server {
+type Platform struct {
+	Site     *web.Site
+	Content  *content.Store
+	Auth     *auth.Service
+	Media    *media.Service
+	Requests *requests.Store
+	Catalog  *catalog.Cache
+	Mail     *mail.Service
+	Backup   *backup.Service
+}
+
+func New(store *analytics.Store, platform *Platform) *Server {
 	mux := http.NewServeMux()
-
-	mux.Handle("/", home.NewHandler())
-	mux.Handle("/assets/", assetServer())
-	mux.HandleFunc("/api/events", eventsHandler(store))
+	mux.Handle("GET /assets/", assetServer())
+	mux.HandleFunc("/api/events", platformEventsHandler(store))
 	mux.HandleFunc("/health", healthHandler(store))
-
-	return &Server{mux: mux}
+	platform.publicRoutes(mux)
+	agenda.Register(mux, platform.Content, platform.Site, platform.Media)
+	platform.Media.Register(mux, platform.Content, platform.Site, platform.Auth, platform.Requests)
+	catalog.Register(mux, platform.Content, platform.Catalog, platform.Site, platform.Media)
+	recap.Register(mux, platform.Content, platform.Site, platform.Media)
+	platform.Auth.Register(mux)
+	content.Register(mux, platform.Content, platform.Auth, platform.Site)
+	requests.Register(mux, platform.Requests, platform.Content, platform.Auth, platform.Site)
+	platform.Mail.Register(mux, platform.Auth)
+	mux.HandleFunc("GET /admin", platform.Auth.Require(platform.dashboard(store)))
+	return &Server{handler: web.SecurityHeaders(mux)}
 }
 
-func (s *Server) Handler() http.Handler {
-	return s.mux
-}
+func (s *Server) Handler() http.Handler { return s.handler }
 
 func assetServer() http.Handler {
-	return http.StripPrefix("/assets/", http.FileServer(http.Dir("assets")))
+	files := http.StripPrefix("/assets/", http.FileServer(http.Dir("assets")))
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		switch path.Ext(r.URL.Path) {
+		case ".css", ".js", ".png", ".svg", ".jpg", ".webp", ".woff2":
+			files.ServeHTTP(w, r)
+		default:
+			http.NotFound(w, r)
+		}
+	})
 }
 
 func healthHandler(store *analytics.Store) http.HandlerFunc {
@@ -42,90 +73,12 @@ func healthHandler(store *analytics.Store) http.HandlerFunc {
 			http.Error(w, "method not allowed", http.StatusMethodNotAllowed)
 			return
 		}
-
+		w.Header().Set("Cache-Control", "no-store")
 		if err := store.Health(r.Context()); err != nil {
 			http.Error(w, "unhealthy", http.StatusServiceUnavailable)
 			return
 		}
-
 		w.Header().Set("Content-Type", "application/json")
-		_ = json.NewEncoder(w).Encode(map[string]any{
-			"status":    "ok",
-			"timestamp": time.Now().UTC(),
-		})
+		_ = json.NewEncoder(w).Encode(map[string]any{"status": "ok", "timestamp": time.Now().UTC()})
 	}
-}
-
-func eventsHandler(store *analytics.Store) http.HandlerFunc {
-	return func(w http.ResponseWriter, r *http.Request) {
-		switch r.Method {
-		case http.MethodPost:
-			if !sameOrigin(r) {
-				http.Error(w, "forbidden", http.StatusForbidden)
-				return
-			}
-
-			var payload analytics.Event
-			decoder := json.NewDecoder(http.MaxBytesReader(w, r.Body, 64<<10))
-			decoder.DisallowUnknownFields()
-			if err := decoder.Decode(&payload); err != nil {
-				http.Error(w, "bad request", http.StatusBadRequest)
-				return
-			}
-
-			if err := payload.Validate(); err != nil {
-				http.Error(w, err.Error(), http.StatusBadRequest)
-				return
-			}
-
-			now := time.Now().UTC()
-			payload.CreatedAt = now
-
-			if err := store.StartSession(r.Context(), analytics.Session{
-				ID:        payload.SessionID,
-				Path:      payload.Path,
-				Referrer:  payload.Referrer,
-				UserAgent: r.UserAgent(),
-				StartedAt: now,
-			}); err != nil {
-				http.Error(w, "failed to store session", http.StatusInternalServerError)
-				return
-			}
-
-			switch payload.Type {
-			case analytics.EventSessionEnd:
-				if err := store.EndSession(r.Context(), payload.SessionID, payload.DurationMS, now); err != nil && !errors.Is(err, sql.ErrNoRows) {
-					http.Error(w, "failed to close session", http.StatusInternalServerError)
-					return
-				}
-			}
-
-			if err := store.RecordEvent(r.Context(), payload); err != nil {
-				http.Error(w, "failed to store event", http.StatusInternalServerError)
-				return
-			}
-
-			w.Header().Set("Content-Type", "application/json")
-			w.WriteHeader(http.StatusAccepted)
-			_ = json.NewEncoder(w).Encode(map[string]any{"ok": true})
-
-		default:
-			w.Header().Set("Allow", http.MethodPost)
-			http.Error(w, "method not allowed", http.StatusMethodNotAllowed)
-		}
-	}
-}
-
-func sameOrigin(r *http.Request) bool {
-	origin := r.Header.Get("Origin")
-	if origin == "" {
-		return true
-	}
-
-	host := r.Host
-	if host == "" {
-		return false
-	}
-
-	return strings.EqualFold(origin, "http://"+host) || strings.EqualFold(origin, "https://"+host)
 }

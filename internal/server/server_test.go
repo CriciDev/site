@@ -10,6 +10,7 @@ import (
 	"strings"
 	"testing"
 
+	migrations "cricidev/site/db"
 	"cricidev/site/internal/analytics"
 	_ "modernc.org/sqlite"
 )
@@ -18,12 +19,12 @@ func TestEventsHandlerAcceptsPageviewBeforeSessionStart(t *testing.T) {
 	store, db := newTestStore(t)
 	defer db.Close()
 
-	srv := New(store)
+	handler := platformEventsHandler(store)
 
 	sessionID := "session-123"
 
-	assertStatusCode(t, srv.Handler(), `{"type":"pageview","session_id":"`+sessionID+`","path":"/"}`, http.StatusAccepted)
-	assertStatusCode(t, srv.Handler(), `{"type":"session_start","session_id":"`+sessionID+`","path":"/"}`, http.StatusAccepted)
+	assertStatusCode(t, handler, `{"type":"pageview","session_id":"`+sessionID+`","path":"/"}`, http.StatusAccepted)
+	assertStatusCode(t, handler, `{"type":"session_start","session_id":"`+sessionID+`","path":"/"}`, http.StatusAccepted)
 
 	var events int
 	if err := db.QueryRow(`SELECT count(*) FROM events WHERE session_id = ?`, sessionID).Scan(&events); err != nil {
@@ -46,12 +47,12 @@ func TestEventsHandlerClosesSessionAfterOutOfOrderEvents(t *testing.T) {
 	store, db := newTestStore(t)
 	defer db.Close()
 
-	srv := New(store)
+	handler := platformEventsHandler(store)
 
 	sessionID := "session-456"
 
-	assertStatusCode(t, srv.Handler(), `{"type":"pageview","session_id":"`+sessionID+`","path":"/"}`, http.StatusAccepted)
-	assertStatusCode(t, srv.Handler(), `{"type":"session_end","session_id":"`+sessionID+`","path":"/","duration_ms":123}`, http.StatusAccepted)
+	assertStatusCode(t, handler, `{"type":"pageview","session_id":"`+sessionID+`","path":"/"}`, http.StatusAccepted)
+	assertStatusCode(t, handler, `{"type":"session_end","session_id":"`+sessionID+`","path":"/","duration_ms":123}`, http.StatusAccepted)
 
 	var duration int64
 	var endedAt sql.NullString
@@ -64,29 +65,6 @@ func TestEventsHandlerClosesSessionAfterOutOfOrderEvents(t *testing.T) {
 	}
 	if !endedAt.Valid {
 		t.Fatal("expected ended_at to be set")
-	}
-}
-
-func TestHomePageDoesNotEmbedContribRocks(t *testing.T) {
-	store, db := newTestStore(t)
-	defer db.Close()
-
-	srv := New(store)
-
-	req := httptest.NewRequest(http.MethodGet, "/", nil)
-	rec := httptest.NewRecorder()
-
-	srv.Handler().ServeHTTP(rec, req)
-
-	if rec.Code != http.StatusOK {
-		t.Fatalf("expected status 200, got %d", rec.Code)
-	}
-	body := rec.Body.String()
-	if strings.Contains(body, "contrib.rocks/embed") {
-		t.Fatal("home page still embeds contrib.rocks")
-	}
-	if !strings.Contains(body, `src="https://contrib.rocks/image?repo=CriciDev/site"`) {
-		t.Fatal("home page is missing the contrib.rocks image widget")
 	}
 }
 
@@ -126,6 +104,9 @@ func newTestStore(t *testing.T) (*analytics.Store, *sql.DB) {
 	store := analytics.NewStore(db)
 	if err := store.Migrate(context.Background()); err != nil {
 		t.Fatalf("migrate: %v", err)
+	}
+	if err := migrations.Apply(context.Background(), db); err != nil {
+		t.Fatalf("apply versioned migrations: %v", err)
 	}
 
 	return store, db

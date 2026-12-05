@@ -24,7 +24,9 @@ WORKDIR /app
 COPY --from=build /out/site /app/site
 COPY --from=build /src/assets /app/assets
 COPY --from=build /src/db /app/db
+COPY --from=build /etc/ssl/certs/ca-certificates.crt /etc/ssl/certs/ca-certificates.crt
 
 EXPOSE 8080
+HEALTHCHECK --interval=30s --timeout=4s --start-period=15s CMD ["/app/site", "health"]
 
 ENTRYPOINT ["/app/site"]

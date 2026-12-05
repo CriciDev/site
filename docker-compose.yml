@@ -7,6 +7,7 @@ services:
     environment:
       ADDR: ":8080"
       DB_PATH: "/data/cricidev.db"
+      MEDIA_DIR: "/data/media"
     volumes:
       - sqlite_data:/data
     restart: unless-stopped
