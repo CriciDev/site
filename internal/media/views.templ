@@ -1,0 +1,413 @@
+package media
+
+import (
+	"strconv"
+
+	"cricidev/site/internal/content"
+)
+
+templ galleryTemplate(data galleryPage, whatsapp string) {
+	<section class="section shell">
+		<header class="pageIntro">
+			<h1>Galeria</h1>
+			<p>Encontros, oficinas e bastidores do Criciúma Devs.</p>
+		</header>
+		<form method="get" action="/galeria" class="galleryFilter">
+			<label for="galleryYear">Ano</label>
+			<select id="galleryYear" name="ano">
+				<option value="">Todos os anos</option>
+				for _, year := range data.Years {
+					<option value={ year } selected?={ data.Filter.Year == year }>{ year }</option>
+				}
+			</select>
+			<label for="galleryEvent">Evento</label>
+			<select id="galleryEvent" name="evento">
+				<option value="">Todos os eventos</option>
+				@eventOptions(data.Events, data.Filter.Event)
+			</select>
+			<label for="galleryKind">Tipo</label>
+			<select id="galleryKind" name="tipo">
+				<option value="">Todos os tipos</option>
+				<option value="photo" selected?={ data.Filter.Kind == "photo" }>Fotos</option>
+				<option value="video" selected?={ data.Filter.Kind == "video" }>Vídeos</option>
+			</select>
+			<div class="actions">
+				<button type="submit" class="button buttonSecondary">Filtrar</button>
+				if data.Filter.Year != "" || data.Filter.Event != "" || data.Filter.Kind != "" {
+					<a href="/galeria">Limpar filtros</a>
+				}
+			</div>
+		</form>
+		if data.EventTitle != "" {
+			<div class="galleryContext">
+				<h2>{ data.EventTitle }</h2>
+				if data.EventCredit != "" {
+					<p>{ "Crédito do evento · " + data.EventCredit }</p>
+				}
+				if data.Bundle != "" {
+					<a href={ data.Bundle } class="button buttonSecondary">Baixar fotos autorizadas do evento</a>
+					if data.BundlePartial {
+						<p class="muted">O pacote inclui apenas parte das fotos publicadas, conforme as autorizações e os limites do ZIP.</p>
+					}
+				}
+			</div>
+		}
+		if len(data.Items) == 0 {
+			<div class="galleryEmpty">
+				if data.Filter.query() != "" {
+					<h2>Nenhum registro com esses filtros</h2>
+					<p>Tente outro ano, evento ou tipo de mídia.</p>
+				} else {
+					<h2>A galeria ainda está compilando.</h2>
+					<p>Os primeiros registros autorizados vão aparecer por aqui.</p>
+				}
+			</div>
+		} else {
+			<ul class="galleryGrid">
+				for _, item := range data.Items {
+					<li>
+						<a class="galleryRecord" href={ mediaURL(item.Content.Slug) + data.Filter.detailQuery() }>
+							if item.Thumbnail.URL != "" {
+								<img src={ item.Thumbnail.URL } alt={ item.Content.Fields["alt"] } width={ strconv.Itoa(item.Thumbnail.Width) } height={ strconv.Itoa(item.Thumbnail.Height) } loading="lazy" decoding="async"/>
+							} else {
+								<span class="galleryVideo" aria-hidden="true">▶</span>
+							}
+							<span class="galleryRecordTitle">{ item.Content.Title }</span>
+							<small><time datetime={ item.Content.Fields["date"] }>{ item.Date() }</time>
+								if item.Thumbnail.URL == "" {
+									<span> · Vídeo externo</span>
+								}
+							</small>
+						</a>
+					</li>
+				}
+			</ul>
+		}
+		@pagination(data.Previous,data.Next)
+		<p class="gallerySend">Tem um registro para o acervo? <a href="/galeria/enviar">Enviar fotos ou vídeo</a>
+			if whatsapp != "" {
+				<span> ou <a href={ templ.URL(whatsapp) }>falar no WhatsApp</a>.</span>
+			}
+		</p>
+	</section>
+}
+
+templ eventOptions(events []content.Document, selected string) {
+	for _, event := range events {
+		<option value={ event.Slug } selected?={ event.Slug == selected }>{ event.Title }</option>
+	}
+}
+
+templ pagination(previous,next string) {
+	if previous != "" || next != "" {
+		<nav class="actions galleryPagination" aria-label="Paginação">
+			if previous != "" {
+				<a href={ previous } rel="prev">Página anterior</a>
+			}
+			if next != "" {
+				<a href={ next } rel="next">Próxima página</a>
+			}
+		</nav>
+	}
+}
+
+templ detailTemplate(data detailPage) {
+	<section class="section shell">
+		<header class="pageIntro">
+			<p><a href={ data.List }>Voltar à galeria</a></p>
+			<h1>{ data.Item.Content.Title }</h1>
+			<p><time datetime={ data.Item.Content.Fields["date"] }>{ data.Item.Date() }</time></p>
+		</header>
+		<figure class="mediaFigure">
+			if data.Main.URL != "" {
+				<img src={ data.Main.URL } alt={ data.Item.Content.Fields["alt"] } width={ strconv.Itoa(data.Main.Width) } height={ strconv.Itoa(data.Main.Height) } decoding="async" { data.imageSources()... }/>
+			} else {
+				<p><a class="button buttonPrimary" href={ templ.URL(data.Item.Content.Fields["url"]) } rel="noreferrer">Assistir no site de origem</a></p>
+				<p>Vídeo hospedado fora do Criciúma Devs.</p>
+			}
+			if data.Item.Content.Fields["summary"] != "" || data.Item.Content.Fields["credit"] != "" || data.EventCredit != "" {
+				<figcaption>
+					if data.Item.Content.Fields["summary"] != "" {
+						<p>{ data.Item.Content.Fields["summary"] }</p>
+					}
+					if data.Item.Content.Fields["credit"] != "" {
+						<p>{ "Crédito do registro · " + data.Item.Content.Fields["credit"] }</p>
+					}
+					if data.EventCredit != "" {
+						<p>{ "Crédito do evento · " + data.EventCredit }</p>
+					}
+				</figcaption>
+			}
+		</figure>
+		<div class="actions">
+			if data.Main.URL != "" {
+				<button type="button" class="button buttonSecondary" data-gallery-open aria-haspopup="dialog" hidden>Ampliar foto</button>
+				<a href={ data.Main.URL }>Abrir imagem</a>
+			}
+			if data.Item.Download {
+				<a href={ mediaURL(data.Item.Content.Slug) + "/baixar" } class="button buttonSecondary">Baixar foto</a>
+			}
+			<a href={ templ.URL(data.ShareWhatsApp) } rel="noreferrer">Compartilhar no WhatsApp</a>
+			<a href={ data.Card } download>Baixar card de divulgação</a>
+		</div>
+		if data.EventTitle != "" {
+			<p><a href={ "/eventos/" + data.Item.Content.Fields["event"] }>{ "Ver evento " + data.EventTitle }</a></p>
+		}
+		@mediaNeighbours(data.Previous,data.Next)
+		if data.Main.URL != "" {
+			<dialog class="galleryDialog" data-gallery-dialog aria-label="Foto ampliada">
+				<div class="galleryDialogInner">
+					<form method="dialog">
+						<button class="button buttonSecondary" autofocus>Fechar ampliação</button>
+					</form>
+					<img data-gallery-image={ data.Main.URL } alt={ data.Item.Content.Fields["alt"] } width={ strconv.Itoa(data.Main.Width) } height={ strconv.Itoa(data.Main.Height) }/>
+					@mediaNeighbours(data.Previous,data.Next)
+				</div>
+			</dialog>
+			<script src="/assets/js/gallery.js" defer></script>
+		}
+	</section>
+}
+
+templ mediaNeighbours(previous,next string) {
+	if previous != "" || next != "" {
+		<nav class="actions galleryPagination" aria-label="Navegação entre registros">
+			if previous != "" {
+				<a href={ previous } rel="prev">Registro anterior</a>
+			}
+			if next != "" {
+				<a href={ next } rel="next">Próximo registro</a>
+			}
+		</nav>
+	}
+}
+
+templ uploadTemplate(data uploadPage, whatsapp string) {
+	<section class="section shell">
+		<header class="pageIntro">
+			if data.Admin {
+				<p><a href="/admin/midia">Arquivos de mídia</a></p>
+				<h1>Registrar mídia recebida</h1>
+			} else {
+				<p><a href="/galeria">Voltar à galeria</a></p>
+				<h1>Enviar registros</h1>
+			}
+		</header>
+		if data.Success {
+			<p role="status">Recebemos seu registro. A equipe vai avaliar o material e as permissões de uso.</p>
+			<p><a href="/galeria">Voltar à galeria</a></p>
+		} else {
+			if data.Message != "" {
+				<p role="alert">{ data.Message }</p>
+			}
+			<p>Informe apenas os dados necessários para a equipe avaliar o material. Nome, contato, contexto privado e anexos ficam restritos à moderação. <a href="/privacidade">Consultar privacidade</a>.</p>
+			if !data.Admin && whatsapp != "" {
+				<p>Se preferir, <a href={ templ.URL(whatsapp) }>envie pelo WhatsApp</a>.</p>
+			}
+			<form action={ data.Action } method="post" enctype="multipart/form-data" class="stack">
+				if data.Admin {
+					<input name="csrf" type="hidden" value={ data.CSRF }/>
+				}
+				<div hidden aria-hidden="true">
+					<label for="mediaWebsite">Deixe este campo vazio</label>
+					<input name="website" id="mediaWebsite" type="text" autocomplete="off" tabindex="-1"/>
+				</div>
+				<label for="uploadName">Nome para contato</label>
+				<input id="uploadName" name="name" value={ data.Input.Name } required maxlength="120" autocomplete="name"/>
+				<label for="uploadContact">E-mail ou número de WhatsApp</label>
+				<input id="uploadContact" name="contact" value={ data.Input.Contact } required maxlength="180"/>
+				<label for="uploadTitle">Título sugerido</label>
+				<input id="uploadTitle" name="title" value={ data.Input.Title } required maxlength="140"/>
+				<label for="uploadDetails">Contexto privado para a equipe</label>
+				<textarea id="uploadDetails" name="details" rows="4" required maxlength="6000">{ data.Input.Details }</textarea>
+				<label for="uploadDate">Data do registro</label>
+				<input id="uploadDate" name="date" type="date" min="1900-01-01" value={ data.Input.Date } required/>
+				<label for="uploadEvent">Evento relacionado (opcional)</label>
+				<select id="uploadEvent" name="event">
+					<option value="">Sem vínculo com evento</option>
+					@eventOptions(data.Events,data.Input.Event)
+				</select>
+				<label for="uploadKind">Tipo de registro</label>
+				<select id="uploadKind" name="kind">
+					<option value="photo" selected?={ data.Input.Kind == "photo" }>Fotos</option>
+					<option value="video" selected?={ data.Input.Kind == "video" }>Link de vídeo</option>
+					if data.Admin {
+						<option value="pdf" selected?={ data.Input.Kind == "pdf" }>Material em PDF</option>
+					}
+				</select>
+				if data.Admin {
+					<label for="uploadFiles">Arquivos de foto ou PDF</label>
+					<input id="uploadFiles" name="files" type="file" multiple accept="image/jpeg,image/png,image/webp,application/pdf" aria-describedby="uploadFileHelp"/>
+				} else {
+					<label for="uploadFiles">Arquivos de foto</label>
+					<input id="uploadFiles" name="files" type="file" multiple accept="image/jpeg,image/png,image/webp" aria-describedby="uploadFileHelp"/>
+				}
+				<p id="uploadFileHelp" class="muted">
+					{ "Até " + strconv.Itoa(data.Limits.Photos) + " fotos JPEG, PNG ou WebP de " + strconv.Itoa(data.Limits.PhotoMB) + " MiB cada e " + strconv.Itoa(data.Limits.TotalMB) + " MiB no total." }
+					if data.Admin {
+						{ " Para material, envie um único PDF de até " + strconv.Itoa(data.Limits.PDFMB) + " MiB." }
+					}
+				</p>
+				<label for="uploadURL">Link do vídeo (somente se não enviar arquivos)</label>
+				<input id="uploadURL" name="url" type="url" value={ data.Input.URL } maxlength="2048" placeholder="https://"/>
+				<label for="uploadCredit">Crédito público ou autoria (quando informado)</label>
+				<input id="uploadCredit" name="credit" value={ data.Input.Credit } maxlength="160"/>
+				if data.Admin {
+					<label for="uploadLicense">Licença ou autorização editorial do PDF</label>
+					<input id="uploadLicense" name="license" value={ data.Input.License } maxlength="180"/>
+				}
+				<label for="uploadSummary">Sugestão de legenda (opcional)</label>
+				<textarea id="uploadSummary" name="summary" maxlength="1200" rows="3">{ data.Input.Summary }</textarea>
+				<label for="uploadAlt">Descrição da foto para leitores de tela (opcional)</label>
+				<input id="uploadAlt" name="alt" value={ data.Input.Alt } maxlength="200"/>
+				<fieldset>
+					<legend>Autorizações</legend>
+					<label><input name="publication" type="checkbox" value="true" checked?={ data.Input.Publication } required/>
+						Tenho autorização para enviar o material e permitir sua publicação se a equipe aprovar.</label>
+					<label><input name="download" type="checkbox" value="true" checked?={ data.Input.Download }/>
+						Autorizo que visitantes baixem as fotos, se publicadas.</label>
+					<label><input name="card" type="checkbox" value="true" checked?={ data.Input.Card }/>
+						Autorizo o uso das fotos em cards de divulgação, se publicadas.</label>
+				</fieldset>
+				<button class="button buttonPrimary" type="submit">Enviar para análise</button>
+			</form>
+		}
+	</section>
+}
+
+templ reviewTemplate(data reviewPage) {
+	<section class="section shell">
+		<header class="pageIntro">
+			<p><a href={ "/admin/solicitacoes/" + strconv.FormatInt(data.Request.ID,10) }>Voltar à solicitação</a></p>
+			<h1>Analisar registros</h1>
+			<p>{ data.Request.Title }</p>
+		</header>
+		if data.Approved {
+			<p role="status">A solicitação já originou rascunhos.</p>
+			<ul>
+				for _, draft := range data.Drafts {
+					<li><a href={ draft.URL }>{ draft.Title }</a></li>
+				}
+			</ul>
+		} else {
+			if data.Request.Status != "approved" {
+				<p>Conclua a triagem e aprove a solicitação na central antes de preparar os rascunhos.</p>
+			}
+			if data.Input.Summary != "" {
+				<p>{ "Legenda sugerida · " + data.Input.Summary }</p>
+			}
+			<ul>
+				for _, file := range data.Files {
+					<li><a href={ "/admin/midia/quarentena/" + file.id }>{ "Abrir arquivo " + file.id }</a></li>
+				}
+			</ul>
+			if data.Request.Status == "approved" {
+				<form method="post" class="stack">
+					<input type="hidden" name="csrf" value={ data.CSRF }/>
+					<p>Confira as autorizações e retire informações pessoais dos campos editoriais antes de criar os rascunhos.</p>
+					<label for="reviewTitle">Título público</label>
+					<input id="reviewTitle" name="title" maxlength="120" value={ data.Input.Title } required/>
+					<label for="reviewSummary">Legenda ou resumo</label>
+					<textarea id="reviewSummary" name="summary" rows="3" maxlength="1200"></textarea>
+					<label for="reviewCredit">Crédito público ou autoria</label>
+					<input id="reviewCredit" name="credit" maxlength="160" value={ data.Input.Credit } required?={ data.Input.Kind == "pdf" }/>
+					if data.Input.Kind == "pdf" {
+						<label for="reviewLicense">Licença ou autorização editorial</label>
+						<input id="reviewLicense" name="license" maxlength="180" value={ data.Input.License } required/>
+					}
+					if data.Input.Kind == "video" {
+						<label for="reviewURL">Link público do vídeo</label>
+						<input id="reviewURL" name="url" type="url" value={ data.Input.URL } required/>
+					}
+					for _, file := range data.Files {
+						<fieldset>
+							<legend>{ "Arquivo " + file.id }</legend>
+							if file.kind == "photo" {
+								<img src={ "/admin/midia/quarentena/" + file.id + "?miniatura=1" } alt="Prévia da foto para moderação" width={ strconv.Itoa(file.thumbnailWidth) } height={ strconv.Itoa(file.thumbnailHeight) } loading="lazy"/>
+								<label for={ "review-alt-" + file.id }>Descrição da foto</label>
+								<input id={ "review-alt-" + file.id } name={ "alt-" + file.id } maxlength="200" value={ data.Input.Alt }/>
+							}
+							<label><input name="file" type="checkbox" value={ file.id }/> Selecionar arquivo para rascunho</label>
+						</fieldset>
+					}
+					<fieldset>
+						<legend>Autorizações conferidas</legend>
+						<label><input name="publication" type="checkbox" value="true" required/> Conferi a autorização de publicação.</label>
+						if data.Input.Download {
+							<label><input name="download" type="checkbox" value="true"/> Conferi a autorização de download das fotos selecionadas.</label>
+						}
+						if data.Input.Card {
+							<label><input name="card" type="checkbox" value="true"/> Conferi a autorização de uso das fotos selecionadas em cards de divulgação.</label>
+						}
+					</fieldset>
+					<button class="button buttonPrimary" type="submit">Criar rascunhos</button>
+				</form>
+			}
+		}
+	</section>
+}
+
+templ assetTemplate(files []asset,csrf,previous,next string,revoked bool) {
+	<section class="section shell">
+		<header class="pageIntro">
+			<p><a href="/admin">Voltar ao painel</a></p>
+			<h1>Arquivos de mídia</h1>
+			<p><a href="/admin/midia/enviar">Registrar mídia recebida</a></p>
+		</header>
+		if revoked {
+			<p role="status">O arquivo foi revogado. Suas versões públicas deixam de ser servidas.</p>
+		}
+		if len(files) == 0 {
+			<p>Nenhum arquivo aprovado nesta página.</p>
+		}
+		<ul>
+			for _, file := range files {
+				<li>
+					<a href={ "/admin/midia/quarentena/" + file.id }>
+						if file.kind == "pdf" {
+							{ "PDF " + file.id }
+						} else {
+							{ "Foto " + file.id }
+						}
+					</a>
+					<details>
+						<summary>Revogar arquivo</summary>
+						<form action={ "/admin/midia/quarentena/" + file.id + "/revogar" } method="post" class="stack">
+							<input type="hidden" name="csrf" value={ csrf }/>
+							<label><input name="confirm" type="checkbox" value="revogar" required/> Revogar permanentemente este arquivo e suas versões em todas as páginas.</label>
+							<button type="submit" class="button buttonSecondary">Revogar arquivo</button>
+						</form>
+					</details>
+				</li>
+			}
+		</ul>
+		@pagination(previous,next)
+	</section>
+}
+
+templ limitsTemplate(limits UploadLimits,csrf string,saved bool,message string) {
+	<section class="section shell">
+		<header class="pageIntro">
+			<p><a href="/admin">Voltar ao painel</a></p>
+			<h1>Limites de upload</h1>
+		</header>
+		if saved {
+			<p role="status">Limites de upload atualizados.</p>
+		}
+		if message != "" {
+			<p role="alert">{ message }</p>
+		}
+		<form action="/admin/uploads" method="post" class="stack">
+			<input type="hidden" name="csrf" value={ csrf }/>
+			<label for="limitPhoto">Tamanho por foto (MiB)</label>
+			<input id="limitPhoto" name="photo" type="number" min="1" max={ strconv.Itoa(maxPhotoMB) } value={ strconv.Itoa(limits.PhotoMB) } required/>
+			<label for="limitPDF">Tamanho por PDF (MiB)</label>
+			<input id="limitPDF" name="pdf" type="number" min="1" max={ strconv.Itoa(maxPDFMB) } value={ strconv.Itoa(limits.PDFMB) } required/>
+			<label for="limitCount">Quantidade de fotos por envio</label>
+			<input id="limitCount" name="count" type="number" min="1" max={ strconv.Itoa(maxPhotos) } value={ strconv.Itoa(limits.Photos) } required/>
+			<label for="limitTotal">Tamanho total do envio (MiB)</label>
+			<input id="limitTotal" name="total" type="number" min="1" max={ strconv.Itoa(maxTotalMB) } value={ strconv.Itoa(limits.TotalMB) } required/>
+			<button type="submit" class="button buttonPrimary">Salvar limites</button>
+		</form>
+	</section>
+}

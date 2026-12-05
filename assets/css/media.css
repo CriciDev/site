@@ -1,0 +1,114 @@
+.galleryFilter {
+  display: grid;
+  max-width: 36rem;
+  gap: .5rem;
+  margin-block: 2rem 3rem;
+}
+
+.galleryFilter label {
+  font-weight: 650;
+}
+
+.galleryContext,
+.galleryEmpty {
+  margin-block: 2rem;
+}
+
+.galleryGrid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 15rem), 1fr));
+  gap: clamp(1rem, 3vw, 2rem);
+  padding: 0;
+  list-style: none;
+}
+
+.galleryRecord,
+.galleryRecordTitle {
+  display: block;
+}
+
+.galleryRecord img,
+.galleryVideo {
+  display: block;
+  width: 100%;
+  aspect-ratio: 4 / 3;
+  border-radius: 4px;
+  object-fit: cover;
+}
+
+.galleryRecordTitle {
+  margin-top: .5rem;
+  font-family: "Space Grotesk", system-ui, sans-serif;
+  font-weight: 700;
+}
+
+.galleryVideo {
+  display: grid;
+  place-items: center;
+  border: 1px solid currentColor;
+  font-size: 2rem;
+}
+
+.gallerySend,
+.galleryPagination {
+  margin-block-start: 2rem;
+}
+
+.mediaFigure {
+  margin: 0 0 1.5rem;
+}
+
+.mediaFigure img {
+  display: block;
+  max-width: 100%;
+  width: auto;
+  height: auto;
+  max-height: 72vh;
+  border-radius: 4px;
+  object-fit: contain;
+}
+
+.mediaFigure figcaption {
+  margin-block: 1rem;
+}
+
+.galleryDialog {
+  width: min(94vw, 70rem);
+  max-height: 96vh;
+  padding: .75rem;
+  color: CanvasText;
+  background: Canvas;
+  border: 1px solid currentColor;
+  border-radius: 4px;
+}
+
+.galleryDialog::backdrop {
+  background: rgb(0 0 0 / 80%);
+}
+
+.galleryDialogInner {
+  display: grid;
+  gap: .75rem;
+}
+
+.galleryDialog img {
+  display: block;
+  margin: auto;
+  max-width: 100%;
+  width: auto;
+  height: auto;
+  max-height: 67vh;
+  object-fit: contain;
+}
+
+@media (min-width: 48rem) {
+  .galleryFilter {
+    grid-template-columns: minmax(5rem, 8rem) 1fr;
+    align-items: center;
+  }
+
+  .galleryFilter .actions {
+    grid-column: 2;
+    margin-top: .5rem;
+  }
+}
