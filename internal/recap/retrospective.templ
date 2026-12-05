@@ -1,0 +1,130 @@
+package recap
+
+import "strconv"
+
+templ retrospectiveBody(view viewModel) {
+	<section class="section shell" hx-history="false">
+		<div class="pageIntro">
+			<h1>Retrospectiva { strconv.Itoa(view.year) }</h1>
+			<p>O que a comunidade fez e compartilhou ao longo do ano.</p>
+		</div>
+		if len(view.years) > 0 {
+			<nav class="recapYears" aria-label="Anos da retrospectiva">
+				for _, year := range view.years {
+					if year == view.year {
+						<a href={ templ.URL(yearPath(year)) } aria-current="page">{ strconv.Itoa(year) }</a>
+					} else {
+						<a href={ templ.URL(yearPath(year)) }>{ strconv.Itoa(year) }</a>
+					}
+				}
+			</nav>
+		}
+		if view.hasHistory {
+			<ul class="recapMetrics" role="list" aria-label="Resumo do ano">
+				for _, stat := range view.stats {
+					<li>
+						<strong>{ strconv.Itoa(stat.count) }</strong>
+						if stat.count == 1 {
+							{ stat.singular }
+						} else {
+							{ stat.plural }
+						}
+					</li>
+				}
+			</ul>
+			<details class="recapMethod">
+				<summary>Como contamos esses registros</summary>
+				<p>Os números abrangem o ano selecionado no horário de Brasília. A agenda fornece os eventos marcados como realizados, pela data de início. A galeria usa a data de cada registro público. Materiais usam a data informada ou a primeira publicação conhecida, projetos usam a primeira publicação conhecida no site e marcos usam a data informada na curadoria.</p>
+			</details>
+			<div class="actions">
+				<a class="button buttonSecondary" href={ templ.URL(view.share) }>Compartilhar no WhatsApp</a>
+				<a class="button buttonSecondary" href={ templ.URL(recapCardPath(view.year)) } download={ "retrospectiva-" + strconv.Itoa(view.year) + ".png" }>Baixar card</a>
+			</div>
+		}
+		<div class="recapTimeline">
+			<h2>Linha do tempo</h2>
+			if view.hasHistory {
+				<form
+					class="recapFilter"
+					action={ templ.URL(yearPath(view.year)) }
+					method="get"
+					hx-get={ yearPath(view.year) }
+					hx-target="#retrospectivaLinha"
+					hx-select="#retrospectivaLinha > *"
+					hx-swap="innerHTML show:none"
+					hx-push-url="true"
+				>
+					<div class="formField">
+						<label for="retrospectivaTipo">Tipo de registro</label>
+						<select id="retrospectivaTipo" name="tipo">
+							<option value="">Todos</option>
+							for _, option := range kinds {
+								<option value={ option.key } selected?={ view.filter == option.key }>{ option.label }</option>
+							}
+						</select>
+					</div>
+					<button class="button buttonSecondary" type="submit">Filtrar</button>
+				</form>
+			}
+			<div id="retrospectivaLinha" aria-live="polite">
+				@timeline(view)
+			</div>
+		</div>
+	</section>
+}
+
+templ timeline(view viewModel) {
+	if len(view.items) == 0 {
+		if view.hasHistory {
+			<p class="emptyState">Nenhum registro desse tipo neste ano.</p>
+		} else {
+			<p class="emptyState">Ainda não há registros publicados para este ano.</p>
+		}
+	} else {
+		<ol class="recapEntries" role="list" aria-label="Registros por data">
+			for _, item := range view.items {
+				<li class="recapRow">
+					<div class="recapDate">
+						<time datetime={ item.when.Format(dateLayout) }>{ locationDate(item.when) }</time>
+						<span class="muted">{ kindLabel(item.kind) }</span>
+					</div>
+					<article>
+						<h3>
+							if item.url != "" {
+								<a href={ templ.URL(item.url) }>{ item.title }</a>
+							} else {
+								{ item.title }
+							}
+						</h3>
+						if item.summary != "" {
+							<p>{ item.summary }</p>
+						}
+						if item.photo != "" {
+							<img
+								src={ "/galeria/midia/" + item.photo + "/miniatura" }
+								alt={ item.alt }
+								width="320"
+								height="180"
+								loading="lazy"
+								decoding="async"
+							/>
+						}
+						if item.credit != "" {
+							<p class="muted">Crédito · { item.credit }</p>
+						}
+					</article>
+				</li>
+			}
+		</ol>
+		if view.previous != "" || view.next != "" {
+			<nav class="actions" aria-label="Páginas da linha do tempo">
+				if view.previous != "" {
+					<a class="button buttonSecondary" href={ templ.URL(view.previous) }>Página anterior</a>
+				}
+				if view.next != "" {
+					<a class="button buttonSecondary" href={ templ.URL(view.next) }>Próxima página</a>
+				}
+			</nav>
+		}
+	}
+}

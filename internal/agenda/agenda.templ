@@ -1,0 +1,474 @@
+package agenda
+
+import "strconv"
+import "time"
+
+templ indexBody(view schedule, whatsapp string) {
+	<section class="section">
+		<div class="shell stack">
+			<header class="pageIntro">
+				<h1>Eventos</h1>
+				<p>A agenda de encontros do Criciúma Devs e de comunidades parceiras.</p>
+			</header>
+			@scheduleBody(view)
+			<div class="actions">
+				<a class="button buttonSecondary" href="/eventos/sugerir">Sugerir um encontro</a>
+				if whatsapp != "" {
+					<a href={ templ.URL(whatsapp) } data-track="cta_join_events">Conversar no WhatsApp</a>
+				}
+			</div>
+		</div>
+	</section>
+	<section class="section agendaInvitation">
+		<div class="shell stack">
+			<h2>Sua palestra pode ser o nosso próximo evento.</h2>
+			<p>Tem uma experiência, uma ideia ou uma solução para compartilhar? Dá para começar sem uma apresentação pronta.</p>
+			<div><a class="button buttonPrimary" href="/eventos/palestrar">Quero compartilhar minha ideia</a></div>
+		</div>
+	</section>
+}
+
+templ scheduleBody(view schedule) {
+	<section id="agendaResultados" class="stack" aria-labelledby="agendaTitulo">
+		<h2 id="agendaTitulo" class="visuallyHidden">Agenda de eventos</h2>
+		<div class="agendaControls">
+			<nav class="agendaViews" aria-label="Visualização da agenda">
+				if view.Filters.View == "lista" {
+					<a id="agendaLista" href={ templ.URL(view.ListPath) } aria-current="page">Lista</a>
+					@filterLink(view.MonthPath, "Calendário mensal", "agendaMes")
+				} else {
+					@filterLink(view.ListPath, "Lista", "agendaLista")
+					<a id="agendaMes" href={ templ.URL(view.MonthPath) } aria-current="page">Calendário mensal</a>
+				}
+			</nav>
+			<form class="agendaFilters" action="/eventos" method="get" hx-get="/eventos" hx-target="#agendaResultados" hx-swap="outerHTML" hx-push-url="true">
+				<input type="hidden" name="visualizacao" value={ view.Filters.View }/>
+				if view.Filters.View == "calendario" {
+					<input type="hidden" name="mes" value={ view.Filters.Month.Format("2006-01") }/>
+				}
+				<label>
+					Categoria
+					<select id="agendaCategoria" name="categoria">
+						<option value="">Todas</option>
+						for _, category := range view.Categories {
+							<option value={ category.Slug } selected?={ category.Slug == view.Filters.Category }>
+								if checked(category.Fields["inactive"]) {
+									{ category.Title + " (histórico)" }
+								} else {
+									{ category.Title }
+								}
+							</option>
+						}
+					</select>
+				</label>
+				<label>
+					Período
+					<select id="agendaPeriodo" name="periodo">
+						<option value="todos" selected?={ view.Filters.Period == "todos" }>Todos</option>
+						<option value="proximos" selected?={ view.Filters.Period == "proximos" }>Próximos</option>
+						<option value="realizados" selected?={ view.Filters.Period == "realizados" }>Realizados</option>
+						<option value="cancelados" selected?={ view.Filters.Period == "cancelados" }>Cancelados</option>
+					</select>
+				</label>
+				<button id="agendaFiltrar" class="button buttonSecondary" type="submit">Filtrar</button>
+			</form>
+		</div>
+		if view.Filters.View == "calendario" {
+			@monthlySchedule(view)
+		} else {
+			if len(view.Upcoming) > 0 || view.Filters.Period == "todos" || view.Filters.Period == "proximos" {
+				<div class="stack">
+					<h3>Próximos na agenda</h3>
+					if len(view.Upcoming) == 0 {
+						if view.Filters.Category == "" && view.Filters.Period == "todos" {
+							<p class="emptyState">Nenhum encontro marcado ainda.</p>
+						} else {
+							<p class="emptyState">Nenhum próximo encontro para este filtro.</p>
+						}
+					} else {
+						@eventList(view.Upcoming, view.Now)
+					}
+				</div>
+			}
+			if len(view.History) > 0 || view.Filters.Period == "realizados" {
+				<div class="stack">
+					<h3>Histórico</h3>
+					if len(view.History) == 0 {
+						<p class="emptyState">Nenhum evento realizado para este filtro.</p>
+					} else {
+						@eventList(view.History, view.Now)
+					}
+				</div>
+			}
+			if len(view.History) == 0 && len(view.Upcoming) == 0 && view.Filters.Period == "cancelados" {
+				<p class="emptyState">Nenhum evento cancelado para este filtro.</p>
+			}
+		}
+		<p class="muted agendaTimezone">Horário de Brasília</p>
+	</section>
+}
+
+templ filterLink(path, label, id string) {
+	<a id={ id } href={ templ.URL(path) } hx-get={ path } hx-target="#agendaResultados" hx-swap="outerHTML" hx-push-url="true">{ label }</a>
+}
+
+templ monthlySchedule(view schedule) {
+	<nav aria-label="Mês da agenda" class="agendaMonthNav">
+		<h3>{ view.MonthLabel }</h3>
+		<div>
+			if view.Previous != "" {
+				@filterLink(view.Previous, "Mês anterior", "agendaAnterior")
+			}
+			if view.Next != "" {
+				@filterLink(view.Next, "Próximo mês", "agendaProximo")
+			}
+		</div>
+	</nav>
+	<table class="agendaCalendar">
+		<caption class="visuallyHidden">{ "Calendário de " + view.MonthLabel }</caption>
+		<thead>
+			<tr>
+				for _, weekday := range [][2]string{{"Dom", "Domingo"}, {"Seg", "Segunda-feira"}, {"Ter", "Terça-feira"}, {"Qua", "Quarta-feira"}, {"Qui", "Quinta-feira"}, {"Sex", "Sexta-feira"}, {"Sáb", "Sábado"}} {
+					<th scope="col">
+						<span aria-hidden="true">{ weekday[0] }</span>
+						<span class="visuallyHidden">{ weekday[1] }</span>
+					</th>
+				}
+			</tr>
+		</thead>
+		<tbody>
+			for _, week := range view.Weeks {
+				<tr>
+					for _, day := range week {
+						<td>
+							if day.Day != "" {
+								<time
+									datetime={ day.ISO }
+									if day.Today {
+										aria-current="date"
+									}
+								>
+									<span aria-hidden="true">{ day.Day }</span>
+									<span class="visuallyHidden">{ day.Label }</span>
+								</time>
+								if len(day.Events) > 0 {
+									<ul class="agendaDayEvents">
+										for _, event := range day.Events {
+											<li>
+												<a
+													href={ templ.URL(event.URL()) }
+													title={ event.Document.Title }
+													aria-label={ day.Label + ", " + event.Document.Title + " " + event.StatusLabel(view.Now) }
+												>{ event.Document.Title }</a>
+											</li>
+										}
+									</ul>
+								}
+							}
+						</td>
+					}
+				</tr>
+			}
+		</tbody>
+	</table>
+	<div class="stack">
+		<h3>Neste mês</h3>
+		if len(view.MonthEvents) == 0 {
+			<p class="emptyState">Nenhum evento neste mês para o filtro selecionado.</p>
+		} else {
+			@eventList(view.MonthEvents, view.Now)
+		}
+	</div>
+}
+
+templ eventList(events []Event, now time.Time) {
+	<ul class="agendaList">
+		for _, event := range events {
+			<li>
+				<div class="agendaDate">
+					<time datetime={ event.StartsAt.Format(time.RFC3339) }>
+						<span>{ event.StartsAt.Format("02/01") }</span>
+						<span>{ event.StartsAt.Format("2006") }</span>
+						<span>{ event.StartsAt.Format("15:04") }</span>
+					</time>
+				</div>
+				<div class="agendaEntry">
+					<a class="agendaTitle" href={ templ.URL(event.URL()) }>{ event.Document.Title }</a>
+					<p>{ event.Document.Fields["summary"] }</p>
+					<p class="agendaMeta">
+						if event.Category != "" {
+							<span>{ event.Category }</span>
+						}
+						if event.Document.Fields["origin"] == "partner" {
+							<span>{ event.Document.Fields["organizer"] + " · comunidade parceira" }</span>
+						}
+						if event.Document.Fields["place"] != "" {
+							<span>{ event.Document.Fields["place"] }</span>
+						} else if event.Document.Fields["format"] == "online" {
+							<span>Online</span>
+						}
+						if status := event.StatusLabel(now); status != "" {
+							<strong>{ status }</strong>
+						}
+					</p>
+				</div>
+			</li>
+		}
+	</ul>
+}
+
+templ detailBody(view detailView) {
+	<section class="section">
+		<div class="shell stack">
+			<p><a href="/eventos">Todos os eventos</a></p>
+			<header class="pageIntro">
+				<h1>{ view.Event.Document.Title }</h1>
+				<p>{ view.Event.Document.Fields["summary"] }</p>
+			</header>
+			if status := view.Event.StatusLabel(view.Now); status != "" {
+				<div class="notice">
+					<strong>{ status }</strong>
+					if note := view.Event.Document.Fields["notice"]; note != "" {
+						for _, text := range paragraphs(note) {
+							<p>{ text }</p>
+						}
+					}
+				</div>
+			}
+			if view.Cover.Photo.URL != "" {
+				<figure>
+					<img
+						src={ view.Cover.Photo.URL }
+						width={ strconv.Itoa(view.Cover.Photo.Width) }
+						height={ strconv.Itoa(view.Cover.Photo.Height) }
+						alt={ view.Cover.Alt }
+						decoding="async"
+					/>
+					if view.Cover.Credit != "" {
+						<figcaption>{ "Foto de " + view.Cover.Credit }</figcaption>
+					}
+				</figure>
+			}
+			@eventFacts(view)
+			<div class="actions">
+				if link := view.Event.Document.Fields["registration"]; link != "" && !view.Event.Past(view.Now) && view.Event.Status() != canceled {
+					<a class="button buttonPrimary" data-track="registration" href={ templ.URL(link) } rel="noreferrer">Inscrever-se fora do site</a>
+				}
+				<a class="button buttonSecondary" href={ templ.URL(view.Event.URL() + "/calendario.ics") }>
+					if view.Event.Status() == canceled {
+						Baixar cancelamento (.ics)
+					} else {
+						Adicionar ao calendário (.ics)
+					}
+				</a>
+				<a href={ templ.URL(view.Share) } rel="noreferrer">Compartilhar no WhatsApp</a>
+				<a href={ templ.URL(view.Card) } download={ view.Event.Document.Slug + ".png" }>Baixar imagem para compartilhar</a>
+			</div>
+			if description := view.Event.Document.Fields["description"]; description != "" {
+				<div class="stack">
+					<h2>Sobre este encontro</h2>
+					for _, text := range paragraphs(description) {
+						<p>{ text }</p>
+					}
+				</div>
+			}
+			@eventProgram(view)
+			@eventMedia(view)
+			if view.Year != "" {
+				<p><a href={ templ.URL("/retrospectiva/" + view.Year) }>{ "Ver a retrospectiva de " + view.Year }</a></p>
+			}
+		</div>
+	</section>
+}
+
+templ eventFacts(view detailView) {
+	<dl class="entryList">
+		<div class="entryRow">
+			<dt>Data e horário</dt>
+			<dd>
+				<time datetime={ view.Event.StartsAt.Format(time.RFC3339) }>{ view.Event.StartsAt.Format("02/01/2006, 15:04") }</time>
+				a
+				<time datetime={ view.Event.EndsAt.Format(time.RFC3339) }>{ view.Event.EndsAt.Format("02/01/2006, 15:04") }</time>
+				<span class="muted">(horário de Brasília)</span>
+			</dd>
+		</div>
+		if view.Event.Category != "" {
+			<div class="entryRow">
+				<dt>Categoria</dt>
+				<dd>{ view.Event.Category }</dd>
+			</div>
+		}
+		<div class="entryRow">
+			<dt>Organização</dt>
+			<dd>
+				if view.Event.Document.Fields["origin"] == "partner" {
+					<span class="muted">Comunidade parceira · </span>
+				} else {
+					<span class="muted">Evento da comunidade · </span>
+				}
+				if link := view.Event.Document.Fields["organizer_url"]; link != "" {
+					<a href={ templ.URL(link) } rel="noreferrer">{ view.Event.Document.Fields["organizer"] }</a>
+				} else {
+					{ view.Event.Document.Fields["organizer"] }
+				}
+			</dd>
+		</div>
+		<div class="entryRow">
+			<dt>Formato</dt>
+			<dd>{ formatLabel(view.Event.Document.Fields["format"]) }</dd>
+		</div>
+		if place := view.Event.Document.Fields["place"]; place != "" {
+			<div class="entryRow">
+				<dt>Local</dt>
+				<dd>
+					if link := view.Event.Document.Fields["place_url"]; link != "" {
+						<a href={ templ.URL(link) } rel="noreferrer">{ place }</a>
+					} else {
+						{ place }
+					}
+				</dd>
+			</div>
+		}
+		if link := view.Event.Document.Fields["online_url"]; link != "" && view.Event.Status() != canceled {
+			<div class="entryRow">
+				<dt>Acesso online</dt>
+				<dd><a href={ templ.URL(link) } rel="noreferrer">Abrir transmissão ou reunião</a></dd>
+			</div>
+		}
+		if accessibility := view.Event.Document.Fields["accessibility"]; accessibility != "" {
+			<div class="entryRow">
+				<dt>Acessibilidade</dt>
+				<dd>{ accessibility }</dd>
+			</div>
+		}
+		<div class="entryRow">
+			<dt>Ingresso</dt>
+			<dd>
+				switch view.Event.Document.Fields["admission"] {
+					case "paid":
+						Pago · pagamento pelo canal externo da organização.
+						if price := view.Event.Document.Fields["price"]; price != "" {
+							<span>{ price }</span>
+						}
+					case "free":
+						Gratuito
+					default:
+						A confirmar com a organização
+				}
+			</dd>
+		</div>
+	</dl>
+}
+
+templ eventProgram(view detailView) {
+	if len(view.Program) > 0 {
+		<div class="stack">
+			<h2>Programação</h2>
+			<ol class="entryList">
+				for _, item := range view.Program {
+					<li class="entryRow">
+						<span class="muted">{ item.WhenLabel() }</span>
+						<div>
+							<strong>{ item.Title }</strong>
+							if item.Speaker != "" {
+								<p>{ item.Speaker }</p>
+							}
+							if item.Details != "" {
+								<p>{ item.Details }</p>
+							}
+						</div>
+					</li>
+				}
+			</ol>
+		</div>
+	}
+	if len(view.Speakers) > 0 {
+		<div class="stack">
+			<h2>Palestrantes</h2>
+			<ul class="entryList">
+				for _, person := range view.Speakers {
+					<li class="entryRow">
+						if person.URL != "" {
+							<a href={ templ.URL(person.URL) } rel="noreferrer">{ person.Name }</a>
+						} else {
+							<strong>{ person.Name }</strong>
+						}
+						if person.Bio != "" {
+							<p>{ person.Bio }</p>
+						}
+					</li>
+				}
+			</ul>
+		</div>
+	}
+}
+
+templ eventMedia(view detailView) {
+	if view.MediaTemporarilyHidden {
+		<p class="notice">Alguns registros estão temporariamente indisponíveis.</p>
+	}
+	if len(view.Media) > 0 {
+		<div class="stack">
+			<h2>Registros do evento</h2>
+			if credit := view.Event.Document.Fields["media_credit"]; credit != "" {
+				<p><strong>Créditos do evento</strong> { credit }</p>
+			}
+			<ul class="entryList">
+				for _, record := range view.Media {
+					<li class="entryRow">
+						<a class="agendaMediaLink" href={ templ.URL(record.URL) }>
+							if record.Photo.URL != "" {
+								<img
+									src={ record.Photo.URL }
+									width={ strconv.Itoa(record.Photo.Width) }
+									height={ strconv.Itoa(record.Photo.Height) }
+									alt={ record.Alt }
+									loading="lazy"
+									decoding="async"
+								/>
+							}
+							<span>{ record.Title }</span>
+						</a>
+						if record.Credit != "" {
+							<span class="muted">{ record.Credit }</span>
+						}
+					</li>
+				}
+			</ul>
+			<div class="actions">
+				<a href={ templ.URL(view.Gallery) }>Abrir na galeria</a>
+				if view.Downloads != "" {
+					<a href={ templ.URL(view.Downloads) }>Baixar fotos autorizadas (.zip)</a>
+				}
+			</div>
+		</div>
+	}
+	if len(view.Materials) > 0 {
+		<div class="stack">
+			<h2>Materiais</h2>
+			<ul class="entryList">
+				for _, material := range view.Materials {
+					<li class="entryRow">
+						<a href={ templ.URL(material.URL) }>{ material.Title }</a>
+						if material.Author != "" {
+							<span class="muted">{ material.Author }</span>
+						}
+					</li>
+				}
+			</ul>
+		</div>
+	}
+}
+
+func formatLabel(format string) string {
+	switch format {
+	case "onsite":
+		return "Presencial"
+	case "online":
+		return "Online"
+	case "hybrid":
+		return "Híbrido"
+	default:
+		return ""
+	}
+}
