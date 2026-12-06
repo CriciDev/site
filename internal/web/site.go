@@ -149,6 +149,5 @@ func policy(nonce string, oauth bool) string {
 		form = "form-action 'self' https://github.com; "
 	}
 	return "default-src 'self'; base-uri 'none'; frame-ancestors 'none'; object-src 'none'; " + form +
-		"script-src 'self' https://unpkg.com" + nonce + "; style-src 'self' https://fonts.googleapis.com; " +
-		"font-src 'self' https://fonts.gstatic.com; img-src 'self'"
+		"script-src 'self'" + nonce + "; style-src 'self'; font-src 'self'; img-src 'self'"
 }

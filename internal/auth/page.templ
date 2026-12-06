@@ -33,10 +33,9 @@ templ accessMessage(message string) {
 	</section>
 }
 
-templ accessesPage(records []accessRecord, csrf, message string, saved bool) {
+templ accessesPage(view accessList, csrf, message string, saved bool) {
 	<section class="section shell stack" aria-labelledby="adminAccessTitle">
 		<div class="pageIntro">
-			<p><a href="/admin">Voltar ao painel</a></p>
 			<h1 id="adminAccessTitle">Acessos administrativos</h1>
 			<p>Autorize a conta pelo ID numérico do GitHub. A pessoa entra com essa conta após a autorização.</p>
 			if message != "" {
@@ -63,22 +62,59 @@ templ accessesPage(records []accessRecord, csrf, message string, saved bool) {
 		</div>
 		<div class="stack">
 			<h2>Contas cadastradas</h2>
-			for _, record := range records {
+			<form id="accessFilters" class="formGrid" method="post" action="/admin/acessos/filtrar" aria-label="Filtrar acessos">
+				<input type="hidden" name="csrf" value={ csrf }/>
+				<div class="formField">
+					<label for="accessSearch">Nome de usuário ou ID do GitHub</label>
+					<input id="accessSearch" type="search" name="busca" maxlength="128" value={ view.Search } autocomplete="off"/>
+				</div>
+				<div class="formField">
+					<label for="accessState">Situação</label>
+					<select name="estado" id="accessState">
+						<option value="">Todas</option>
+						<option value="ativo" selected?={ view.State == "ativo" }>Ativas</option>
+						<option value="inativo" selected?={ view.State == "inativo" }>Inativas</option>
+					</select>
+				</div>
+				<div class="actions">
+					<button class="button buttonSecondary" type="submit">Filtrar</button>
+					<a class="button buttonSecondary" href="/admin/acessos">Limpar filtros</a>
+				</div>
+			</form>
+			if len(view.Records) == 0 {
+				<p>Nenhuma conta encontrada.</p>
+			}
+			for _, record := range view.Records {
 				@accessForm(record, csrf)
+			}
+			if view.Previous > 0 || view.Next > 0 {
+				<nav class="actions" aria-label="Páginas de contas">
+					if view.Previous > 0 {
+						<button class="button buttonSecondary" form="accessFilters" type="submit" name="pagina" value={ strconv.Itoa(view.Previous) }>Página anterior</button>
+					}
+					if view.Next > 0 {
+						<button class="button buttonSecondary" form="accessFilters" type="submit" name="pagina" value={ strconv.Itoa(view.Next) }>Próxima página</button>
+					}
+				</nav>
 			}
 		</div>
 	</section>
 }
 
 templ accessForm(record accessRecord, csrf string) {
-	<form class="stack" method="post" action={ "/admin/acessos/" + strconv.FormatInt(record.ID, 10) }>
-		<fieldset class="stack">
-			<legend>
-				if record.Login != "" {
-					{ "@" + record.Login + " · " }
-				}
-				{ "GitHub ID " + strconv.FormatInt(record.ID, 10) }
-			</legend>
+	<details>
+		<summary>
+			if record.Login != "" {
+				{ "@" + record.Login + " · " }
+			}
+			{ "GitHub ID " + strconv.FormatInt(record.ID, 10) } · { roleLabel(record.Role) }
+			if record.Active {
+				· Ativo
+			} else {
+				· Inativo
+			}
+		</summary>
+		<form class="stack" method="post" action={ "/admin/acessos/" + strconv.FormatInt(record.ID, 10) }>
 			<input type="hidden" name="csrf" value={ csrf }/>
 			<input type="hidden" name="revision" value={ strconv.FormatInt(record.Revision, 10) }/>
 			@roleOptions(record.Role)
@@ -88,8 +124,21 @@ templ accessForm(record accessRecord, csrf string) {
 				<input type="email" name="notification_email" value={ record.Email } maxlength="254" autocomplete="off"/>
 			</label>
 			<button class="button buttonSecondary" type="submit">Salvar acesso</button>
-		</fieldset>
-	</form>
+		</form>
+	</details>
+}
+
+func roleLabel(role string) string {
+	switch role {
+	case Admin:
+		return "Administrador"
+	case Organizer:
+		return "Organizador"
+	case Editor:
+		return "Editor"
+	default:
+		return ""
+	}
 }
 
 templ roleOptions(current string) {

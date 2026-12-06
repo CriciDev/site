@@ -1,3 +1,27 @@
+@font-face {
+  font-family: Inter;
+  font-style: normal;
+  font-weight: 400 700;
+  font-display: swap;
+  src: url("../fonts/inter-v20-latin.woff2") format("woff2");
+}
+
+@font-face {
+  font-family: "Space Grotesk";
+  font-style: normal;
+  font-weight: 400 700;
+  font-display: swap;
+  src: url("../fonts/space-grotesk-v22-latin.woff2") format("woff2");
+}
+
+@font-face {
+  font-family: "JetBrains Mono";
+  font-style: normal;
+  font-weight: 400 600;
+  font-display: swap;
+  src: url("../fonts/jetbrains-mono-v24-latin.woff2") format("woff2");
+}
+
 :root {
   color-scheme: dark;
   --background: #07111f;
@@ -91,7 +115,7 @@ h1, h2, h3, h4 {
 
 h1 {
   font-size: clamp(2.45rem, 6.8vw, 4.2rem);
-  letter-spacing: -0.055em;
+  letter-spacing: -0.04em;
 }
 
 h2 {
@@ -179,6 +203,7 @@ pre {
 
 .stack {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   align-content: start;
   gap: 1rem;
   min-width: 0;
@@ -237,6 +262,52 @@ button[aria-disabled="true"], button:disabled {
   position: relative;
   z-index: 2;
   border-bottom: 1px solid var(--border);
+}
+
+.adminShell .topBar {
+  position: sticky;
+  top: 0;
+  background: var(--background);
+}
+
+.adminShell main > .section {
+  padding-block: clamp(1.75rem, 4vw, 3.5rem);
+}
+
+.adminShell main h1 {
+  font-size: clamp(2rem, 5vw, 3.25rem);
+}
+
+.adminShell .pageIntro {
+  margin-bottom: 0.75rem;
+}
+
+.adminShell main [id] {
+  scroll-margin-block-start: 5.5rem;
+}
+
+.dashboardStats {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 12rem), 1fr));
+  gap: 0.75rem;
+  margin: 0;
+}
+
+.dashboardStats > div {
+  padding: 0.75rem 0.9rem;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--surface);
+}
+
+.dashboardStats dt {
+  color: var(--muted);
+}
+
+.dashboardStats dd {
+  margin: 0;
+  font: 700 1.7rem/1.15 var(--font-heading);
+  font-variant-numeric: tabular-nums;
 }
 
 .topBarInner {
@@ -366,6 +437,47 @@ button[aria-disabled="true"], button:disabled {
 
 .navDisclosure:not([open]) .navMobile {
   display: none;
+}
+
+.adminTools {
+  position: relative;
+}
+
+.adminToolsToggle {
+  min-height: 44px;
+  padding: 0.63rem 0.7rem;
+  color: var(--muted);
+  cursor: pointer;
+  font-size: 0.95rem;
+  font-weight: 600;
+}
+
+.adminTools:is([open], :hover, :has(.navLinkActive)) .adminToolsToggle {
+  color: var(--text);
+}
+
+.adminToolsLinks {
+  position: absolute;
+  z-index: 1;
+  top: 100%;
+  inset-inline-end: 0;
+  min-width: 14rem;
+  max-height: calc(100vh - 5.75rem);
+  overflow-y: auto;
+  flex-direction: column;
+  align-items: stretch;
+  padding: 0.35rem;
+  border: 1px solid var(--edge);
+  border-radius: var(--radius);
+  background: var(--background);
+}
+
+.adminTools:not([open]) .adminToolsLinks {
+  display: none;
+}
+
+.adminLogout {
+  padding: 0 0.65rem;
 }
 
 .navMobile a:not(.button) {
@@ -822,6 +934,16 @@ input[type="checkbox"], input[type="radio"] {
   accent-color: var(--accent);
 }
 
+label:has(> input:is([type="checkbox"], [type="radio"])) {
+  display: block;
+  min-height: 44px;
+  padding-block: 0.45rem;
+}
+
+input[type="file"] {
+  min-width: 0;
+}
+
 textarea {
   min-height: 7.5rem;
   resize: vertical;
@@ -862,6 +984,46 @@ th, td {
   border-bottom: 1px solid var(--border);
   text-align: left;
   overflow-wrap: anywhere;
+}
+
+caption {
+  padding: 0 0 0.45rem;
+  color: var(--text);
+  font-weight: 700;
+  text-align: left;
+}
+
+thead {
+  background: var(--surface);
+}
+
+.filterStatus {
+  margin: 0;
+  color: var(--muted);
+}
+
+.filterStatus:empty {
+  position: absolute;
+}
+
+[data-form-pending] button {
+  cursor: progress;
+}
+
+.editorialFilters {
+  align-items: end;
+}
+
+.editorialForm, .editorialDetails form {
+  width: min(100%, 52rem);
+}
+
+.editorialDetails summary, .editorialForm summary {
+  width: fit-content;
+  min-height: 44px;
+  padding-block: 0.55rem;
+  cursor: pointer;
+  color: var(--accent);
 }
 
 @media (min-width: 46rem) {

@@ -3,7 +3,9 @@ package server
 import (
 	"encoding/json"
 	"net/http"
+	"os"
 	"path"
+	"strings"
 	"time"
 
 	"cricidev/site/internal/agenda"
@@ -49,20 +51,42 @@ func New(store *analytics.Store, platform *Platform) *Server {
 	requests.Register(mux, platform.Requests, platform.Content, platform.Auth, platform.Site)
 	platform.Mail.Register(mux, platform.Auth)
 	mux.HandleFunc("GET /admin", platform.Auth.Require(platform.dashboard(store)))
-	return &Server{handler: web.SecurityHeaders(mux)}
+	return &Server{handler: web.SecurityHeaders(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.Method == http.MethodPost && strings.HasPrefix(r.URL.Path, "/admin/") {
+			r = r.WithContext(content.WithReferenceOrigin(r.Context(), platform.Site.BaseURL))
+		}
+		mux.ServeHTTP(w, r)
+	}))}
 }
 
 func (s *Server) Handler() http.Handler { return s.handler }
 
 func assetServer() http.Handler {
-	files := http.StripPrefix("/assets/", http.FileServer(http.Dir("assets")))
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		switch path.Ext(r.URL.Path) {
+		name := strings.TrimPrefix(r.URL.Path, "/assets/")
+		switch path.Ext(name) {
 		case ".css", ".js", ".png", ".svg", ".jpg", ".webp", ".woff2":
-			files.ServeHTTP(w, r)
 		default:
 			http.NotFound(w, r)
+			return
 		}
+		if strings.HasSuffix(name, ".test.js") {
+			http.NotFound(w, r)
+			return
+		}
+		file, err := os.OpenInRoot("assets", name)
+		if err != nil {
+			http.NotFound(w, r)
+			return
+		}
+		defer file.Close()
+		info, err := file.Stat()
+		if err != nil || !info.Mode().IsRegular() {
+			http.NotFound(w, r)
+			return
+		}
+		w.Header().Set("Cache-Control", "public, max-age=300")
+		http.ServeContent(w, r, path.Base(name), info.ModTime(), file)
 	})
 }
 

@@ -24,6 +24,14 @@ type accessRecord struct {
 	Revision int64
 }
 
+type accessList struct {
+	Records        []accessRecord
+	Search, State  string
+	Previous, Next int
+}
+
+const accessPageSize = 20
+
 func (s *Service) bootstrap(ctx context.Context, ids []int64) error {
 	tx, err := s.db.BeginTx(ctx, nil)
 	if err != nil {
@@ -73,16 +81,48 @@ func (s *Service) accesses(w http.ResponseWriter, r *http.Request) {
 }
 
 func (s *Service) showAccesses(w http.ResponseWriter, r *http.Request, status int, message string) {
-	records, err := s.listAccesses(r.Context())
+	view := accessList{Search: strings.TrimSpace(r.PostForm.Get("busca")), State: r.PostForm.Get("estado")}
+	page := 1
+	if raw := r.PostForm.Get("pagina"); raw != "" {
+		page, _ = strconv.Atoi(raw)
+	}
+	state := -1
+	switch view.State {
+	case "ativo":
+		state = 1
+	case "inativo":
+		state = 0
+	case "":
+	default:
+		s.problem(w, r, http.StatusBadRequest, "Informe uma situação de acesso válida.")
+		return
+	}
+	if page < 1 || page > 1000 || len(view.Search) > 128 {
+		s.problem(w, r, http.StatusBadRequest, "Confira a página e o termo da busca.")
+		return
+	}
+	records, err := s.listAccesses(r.Context(), view.Search, state, page)
 	if err != nil {
 		s.problem(w, r, http.StatusInternalServerError, "Não foi possível listar os acessos.")
 		return
 	}
-	s.render(w, r, status, "Acessos administrativos", accessesPage(records, CSRF(r), message, status == http.StatusOK && r.URL.Query().Get("salvo") == "1"))
+	if page > 1 {
+		view.Previous = page - 1
+	}
+	if len(records) > accessPageSize {
+		records = records[:accessPageSize]
+		if page < 1000 {
+			view.Next = page + 1
+		}
+	}
+	view.Records = records
+	s.render(w, r, status, "Acessos administrativos", accessesPage(view, CSRF(r), message, status == http.StatusOK && r.URL.Query().Get("salvo") == "1"))
 }
 
-func (s *Service) listAccesses(ctx context.Context) ([]accessRecord, error) {
-	rows, err := s.db.QueryContext(ctx, `SELECT github_id, login, role, restricted, active, notification_email, revision FROM admins ORDER BY active DESC, github_id`)
+func (s *Service) listAccesses(ctx context.Context, search string, state, page int) ([]accessRecord, error) {
+	rows, err := s.db.QueryContext(ctx, `SELECT github_id, login, role, restricted, active, notification_email, revision FROM admins
+		WHERE (? = '' OR instr(lower(login), lower(?)) > 0 OR instr(CAST(github_id AS TEXT), ?) > 0) AND (? < 0 OR active = ?)
+		ORDER BY active DESC, github_id LIMIT ? OFFSET ?`, search, search, search, state, state, accessPageSize+1, (page-1)*accessPageSize)
 	if err != nil {
 		return nil, err
 	}
@@ -165,6 +205,9 @@ func validEmail(value string) bool {
 }
 
 func (s *Service) changeAccess(ctx context.Context, actorID int64, record accessRecord) error {
+	if !record.Active {
+		record.Email, record.Restricted = "", false
+	}
 	tx, err := s.db.BeginTx(ctx, nil)
 	if err != nil {
 		return err
@@ -208,7 +251,7 @@ func (s *Service) changeAccess(ctx context.Context, actorID int64, record access
 
 func updateAccess(ctx context.Context, tx *sql.Tx, record accessRecord) (bool, error) {
 	var previous accessRecord
-	err := tx.QueryRowContext(ctx, `SELECT role, active, restricted, notification_email FROM admins WHERE github_id = ? AND revision = ?`, record.ID, record.Revision).Scan(&previous.Role, &previous.Active, &previous.Restricted, &previous.Email)
+	err := tx.QueryRowContext(ctx, `SELECT role, active, restricted, notification_email, login FROM admins WHERE github_id = ? AND revision = ?`, record.ID, record.Revision).Scan(&previous.Role, &previous.Active, &previous.Restricted, &previous.Email, &previous.Login)
 	if errors.Is(err, sql.ErrNoRows) {
 		return false, errAccessConflict
 	}
@@ -225,10 +268,12 @@ func updateAccess(ctx context.Context, tx *sql.Tx, record accessRecord) (bool, e
 		}
 	}
 	revoke := previous.Role != record.Role || previous.Active != record.Active || previous.Restricted != record.Restricted
-	if !revoke && previous.Email == record.Email {
+	if !revoke && previous.Email == record.Email && (record.Active || previous.Login == "") {
 		return false, nil
 	}
-	if _, err := tx.ExecContext(ctx, `UPDATE admins SET role = ?, active = ?, restricted = ?, notification_email = ?, revision = revision + 1 WHERE github_id = ?`, record.Role, record.Active, record.Restricted, record.Email, record.ID); err != nil {
+	if _, err := tx.ExecContext(ctx, `UPDATE admins SET role = ?, active = ?, restricted = ?, notification_email = ?,
+		login = CASE WHEN ? THEN login ELSE '' END, revision = revision + 1 WHERE github_id = ?`,
+		record.Role, record.Active, record.Restricted, record.Email, record.Active, record.ID); err != nil {
 		return false, err
 	}
 	if revoke {

@@ -4,6 +4,7 @@ import (
 	"context"
 	"database/sql"
 	"encoding/base64"
+	"encoding/json"
 	"errors"
 	"fmt"
 	"io"
@@ -12,6 +13,7 @@ import (
 	"net/url"
 	"os"
 	"strings"
+	"sync"
 	"testing"
 	"time"
 
@@ -141,7 +143,7 @@ func TestGitHubOAuthBindsPKCEToBrowserAndUsesStableID(t *testing.T) {
 	callback, browser := start("/admin/solicitacoes/16")
 	missing := request(mux, http.MethodGet, callback, "", nil)
 	missingPage := request(mux, http.MethodGet, missing.Header().Get("Location"), "", nil)
-	if missing.Code != http.StatusSeeOther || missingPage.Code != http.StatusBadRequest || providerCalls != 0 || strings.Contains(missing.Body.String(), "test-code") || missing.Header().Get("Referrer-Policy") != "no-referrer" || missingPage.Header().Get("Referrer-Policy") != "same-origin" {
+	if missing.Code != http.StatusSeeOther || missingPage.Code != http.StatusBadRequest || providerCalls != 0 || strings.Contains(missing.Body.String(), "test-code") || missing.Header().Get("Referrer-Policy") != "no-referrer" || missingPage.Header().Get("Referrer-Policy") != "strict-origin" {
 		t.Fatal("callback without the browser cookie reached provider or rendered the code")
 	}
 	accepted := request(mux, http.MethodGet, callback, "", nil, browser)
@@ -204,7 +206,7 @@ func TestAdminPermissionsCSRFRotationAndLogout(t *testing.T) {
 	if blocked.Code != http.StatusForbidden {
 		t.Fatalf("query-string CSRF returned %d", blocked.Code)
 	}
-	form := url.Values{"csrf": {adminCSRF}, "github_id": {"58"}, "role": {Editor}, "active": {"1"}}
+	form := url.Values{"csrf": {adminCSRF}, "github_id": {"58"}, "role": {Editor}, "active": {"1"}, "notification_email": {"editor@example.invalid"}}
 	blocked = request(mux, http.MethodPost, "/admin/acessos", "https://other.example", form, admin)
 	if blocked.Code != http.StatusForbidden {
 		t.Fatalf("cross-origin state change returned %d", blocked.Code)
@@ -225,6 +227,20 @@ func TestAdminPermissionsCSRFRotationAndLogout(t *testing.T) {
 	}
 	if after := request(mux, http.MethodGet, "/admin/protected", "", nil, editor); after.Code != http.StatusSeeOther {
 		t.Fatal("revoked session reached private handler")
+	}
+	if restored := request(mux, http.MethodPost, "/admin/acessos/58", testOrigin, url.Values{"csrf": {adminCSRF}, "revision": {"2"}, "role": {Organizer}, "active": {"1"}}, admin); restored.Code != http.StatusSeeOther {
+		t.Fatalf("reauthorization returned %d", restored.Code)
+	}
+	var login, email string
+	if err := database.QueryRow(`SELECT login, notification_email FROM admins WHERE github_id = 58`).Scan(&login, &email); err != nil || login != "" || email != "" {
+		t.Fatalf("deactivation did not clear identity contact fields: %v", err)
+	}
+	if after := request(mux, http.MethodGet, "/admin/protected", "", nil, editor); after.Code != http.StatusSeeOther {
+		t.Fatal("reauthorization reactivated a previous session")
+	}
+	organizer, _ := issueSession(t, service, 58)
+	if denied := request(mux, http.MethodGet, "/admin/acessos", "", nil, organizer); denied.Code != http.StatusForbidden {
+		t.Fatalf("organizer can view access management, status %d", denied.Code)
 	}
 	if lastAdmin := request(mux, http.MethodPost, "/admin/acessos/413", testOrigin, url.Values{"csrf": {adminCSRF}, "revision": {"1"}, "role": {Editor}}, admin); lastAdmin.Code != http.StatusConflict {
 		t.Fatalf("demoting last admin returned %d", lastAdmin.Code)
@@ -290,5 +306,223 @@ func TestOAuthAttemptExpiryAndRateLimit(t *testing.T) {
 	}
 	if _, ok := service.consumeAttempt("1", state, now.Add(attemptLifetime)); ok {
 		t.Fatal("callback accepted expired state")
+	}
+}
+
+func TestOAuthRolesAndProviderFailure(t *testing.T) {
+	database := authDB(t)
+	service := authService(t, database)
+	if _, err := database.Exec(`INSERT INTO admins(github_id, role, active) VALUES (10, 'organizer', 1), (11, 'editor', 1)`); err != nil {
+		t.Fatal(err)
+	}
+	provider := httptest.NewTLSServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		switch r.URL.Path {
+		case "/login/oauth/access_token":
+			if r.FormValue("code") == "offline" {
+				http.Error(w, "synthetic-private-provider-message", http.StatusServiceUnavailable)
+				return
+			}
+			_ = json.NewEncoder(w).Encode(map[string]string{"token_type": "bearer", "access_token": r.FormValue("code")})
+		case "/user":
+			ids := map[string]int64{"admin": 413, "organizer": 10, "editor": 11, "unknown": 12}
+			name := strings.TrimPrefix(r.Header.Get("Authorization"), "Bearer ")
+			_ = json.NewEncoder(w).Encode(map[string]any{"id": ids[name], "login": "fixture-login"})
+		default:
+			http.NotFound(w, r)
+		}
+	}))
+	t.Cleanup(provider.Close)
+	destination, err := url.Parse(provider.URL)
+	if err != nil {
+		t.Fatal(err)
+	}
+	service.client.Transport = testTransport(func(r *http.Request) (*http.Response, error) {
+		copy := r.Clone(r.Context())
+		copy.URL.Scheme, copy.URL.Host = destination.Scheme, destination.Host
+		return provider.Client().Transport.RoundTrip(copy)
+	})
+	mux := http.NewServeMux()
+	service.Register(mux)
+	for _, tc := range []struct {
+		code, role, failure string
+		status              int
+	}{
+		{"admin", Admin, "", http.StatusOK},
+		{"organizer", Organizer, "", http.StatusForbidden},
+		{"editor", Editor, "", http.StatusForbidden},
+		{"unknown", "", "sem-acesso", http.StatusForbidden},
+		{"offline", "", "github", http.StatusBadGateway},
+	} {
+		t.Run(tc.code, func(t *testing.T) {
+			start := request(mux, http.MethodPost, "/admin/oauth/start", testOrigin, nil)
+			authorize, err := url.Parse(start.Header().Get("Location"))
+			if err != nil {
+				t.Fatal(err)
+			}
+			browser := fromResponse(t, start, service.cookieName(oauthCookie))
+			query := url.Values{"code": {tc.code}, "state": {authorize.Query().Get("state")}}
+			callback := request(mux, http.MethodGet, callbackPath+"?"+query.Encode(), "", nil, browser)
+			if tc.failure != "" {
+				if callback.Header().Get("Location") != "/admin/login?erro="+tc.failure {
+					t.Fatalf("unexpected callback destination %q", callback.Header().Get("Location"))
+				}
+				failure := request(mux, http.MethodGet, callback.Header().Get("Location"), "", nil)
+				if failure.Code != tc.status || strings.Contains(failure.Body.String(), "synthetic-private-provider-message") {
+					t.Fatalf("callback failure returned %d or exposed the provider response", failure.Code)
+				}
+				return
+			}
+			cookie := fromResponse(t, callback, service.cookieName(sessionCookie))
+			identity, err := service.authenticate(t.Context(), cookie.Value)
+			if err != nil || identity.user.Role != tc.role {
+				t.Fatalf("unexpected identity role %q: %v", identity.user.Role, err)
+			}
+			if access := request(mux, http.MethodGet, "/admin/acessos", "", nil, cookie); access.Code != tc.status {
+				t.Fatalf("role %s got %d on the access directory", tc.role, access.Code)
+			}
+		})
+	}
+}
+
+type pausedForm struct {
+	io.Reader
+	started chan<- struct{}
+	resume  <-chan struct{}
+	once    sync.Once
+}
+
+func (f *pausedForm) Read(p []byte) (int, error) {
+	f.once.Do(func() { close(f.started) })
+	<-f.resume
+	return f.Reader.Read(p)
+}
+
+func TestRevocationWhileFormIsRead(t *testing.T) {
+	database := authDB(t)
+	service := authService(t, database)
+	if _, err := database.Exec(`INSERT INTO admins(github_id, role, active) VALUES (58, 'editor', 1)`); err != nil {
+		t.Fatal(err)
+	}
+	admin, adminCSRF := issueSession(t, service, 413)
+	editor, editorCSRF := issueSession(t, service, 58)
+	mux := http.NewServeMux()
+	service.Register(mux)
+	mux.HandleFunc("POST /admin/protected", service.Require(func(w http.ResponseWriter, _ *http.Request) {
+		w.WriteHeader(http.StatusNoContent)
+	}))
+	started, resume := make(chan struct{}), make(chan struct{})
+	body := &pausedForm{Reader: strings.NewReader(url.Values{"csrf": {editorCSRF}}.Encode()), started: started, resume: resume}
+	draft := httptest.NewRequest(http.MethodPost, testOrigin+"/admin/protected", body)
+	draft.Header.Set("Content-Type", "application/x-www-form-urlencoded")
+	draft.AddCookie(editor)
+	result := make(chan int, 1)
+	go func() {
+		response := httptest.NewRecorder()
+		mux.ServeHTTP(response, draft)
+		result <- response.Code
+	}()
+	select {
+	case <-started:
+	case status := <-result:
+		close(resume)
+		t.Fatalf("request returned HTTP %d before reading the form", status)
+	case <-time.After(5 * time.Second):
+		close(resume)
+		t.Fatal("request did not start reading the form")
+	}
+	revoked := request(mux, http.MethodPost, "/admin/acessos/58", testOrigin, url.Values{"csrf": {adminCSRF}, "revision": {"1"}, "role": {Editor}}, admin)
+	close(resume)
+	if revoked.Code != http.StatusSeeOther {
+		t.Fatalf("revocation returned %d", revoked.Code)
+	}
+	if status := <-result; status != http.StatusForbidden {
+		t.Fatalf("a submission read after revocation returned HTTP %d", status)
+	}
+}
+
+func TestCSRFFromHeaderStillValidatesFormSize(t *testing.T) {
+	service := authService(t, authDB(t))
+	admin, csrf := issueSession(t, service, 413)
+	protected := service.Require(func(w http.ResponseWriter, _ *http.Request) { w.WriteHeader(http.StatusNoContent) })
+	r := httptest.NewRequest(http.MethodPost, testOrigin+"/admin/protected", strings.NewReader("field="+strings.Repeat("x", 256<<10)))
+	r.Header.Set("Content-Type", "application/x-www-form-urlencoded")
+	r.Header.Set("X-CSRF-Token", csrf)
+	r.AddCookie(admin)
+	w := httptest.NewRecorder()
+	protected.ServeHTTP(w, r)
+	if w.Code != http.StatusRequestEntityTooLarge {
+		t.Fatalf("oversized form returned HTTP %d", w.Code)
+	}
+}
+
+func TestOAuthOriginAcceptsBrowserDefaultPortSerialization(t *testing.T) {
+	service, err := New(t.Context(), authDB(t), &web.Site{BaseURL: testOrigin + ":443"}, Config{
+		ClientID: "fixture", ClientSecret: "fixture-secret", BootstrapIDs: []int64{413},
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	mux := http.NewServeMux()
+	service.Register(mux)
+	start := request(mux, http.MethodPost, "/admin/oauth/start", testOrigin, nil)
+	destination, err := url.Parse(start.Header().Get("Location"))
+	if start.Code != http.StatusSeeOther || err != nil || destination.Query().Get("redirect_uri") != testOrigin+":443"+callbackPath {
+		t.Fatalf("default port origin was rejected or redirect URI changed: HTTP %d, %v", start.Code, err)
+	}
+}
+
+func TestAccessRosterFiltersAndPaginates(t *testing.T) {
+	database := authDB(t)
+	service := authService(t, database)
+	for i := range accessPageSize + 1 {
+		if _, err := database.Exec(`INSERT INTO admins (github_id, role, active, login) VALUES (?, 'editor', 1, ?)`, 500+i, fmt.Sprintf("pessoa-teste-%d", i)); err != nil {
+			t.Fatal(err)
+		}
+	}
+	admin, csrf := issueSession(t, service, 413)
+	mux := http.NewServeMux()
+	service.Register(mux)
+	first := request(mux, http.MethodGet, "/admin/acessos", "", nil, admin)
+	if first.Code != http.StatusOK || !strings.Contains(first.Body.String(), "Próxima página") || strings.Contains(first.Body.String(), "@pessoa-teste-20") {
+		t.Fatal("first roster page was not limited")
+	}
+	second := request(mux, http.MethodPost, "/admin/acessos/filtrar", testOrigin, url.Values{"csrf": {csrf}, "pagina": {"2"}}, admin)
+	if second.Code != http.StatusOK || !strings.Contains(second.Body.String(), "@pessoa-teste-20") || !strings.Contains(second.Body.String(), "Página anterior") || strings.Contains(second.Body.String(), "@pessoa-teste-0") {
+		t.Fatal("next page omitted the remaining accounts")
+	}
+	matching := request(mux, http.MethodPost, "/admin/acessos/filtrar", testOrigin, url.Values{"csrf": {csrf}, "busca": {"PESSOA-TESTE-1"}, "estado": {"ativo"}}, admin)
+	if matching.Code != http.StatusOK || !strings.Contains(matching.Body.String(), "@pessoa-teste-1") || strings.Contains(matching.Body.String(), "@pessoa-teste-0") {
+		t.Fatal("filter did not constrain the roster")
+	}
+	editor, editorCSRF := issueSession(t, service, 500)
+	denied := request(mux, http.MethodPost, "/admin/acessos/filtrar", testOrigin, url.Values{"csrf": {editorCSRF}, "busca": {"pessoa-teste-1"}}, editor)
+	if denied.Code != http.StatusForbidden || strings.Contains(denied.Body.String(), "@pessoa-teste-1") {
+		t.Fatal("an editor could inspect the filtered roster")
+	}
+}
+
+func TestConcurrentEditsCannotOverwriteNewerAccess(t *testing.T) {
+	database := authDB(t)
+	service := authService(t, database)
+	if _, err := database.Exec(`INSERT INTO admins(github_id, role, active) VALUES (58, 'organizer', 1)`); err != nil {
+		t.Fatal(err)
+	}
+	mux := http.NewServeMux()
+	service.Register(mux)
+	admin, csrf := issueSession(t, service, 413)
+	organizer, _ := issueSession(t, service, 58)
+	replies := make(chan int, 2)
+	for _, role := range []string{Admin, Editor} {
+		go func() {
+			form := url.Values{"csrf": {csrf}, "revision": {"1"}, "role": {role}, "active": {"1"}}
+			replies <- request(mux, http.MethodPost, "/admin/acessos/58", testOrigin, form, admin).Code
+		}()
+	}
+	a, b := <-replies, <-replies
+	if min(a, b) != http.StatusSeeOther || max(a, b) != http.StatusConflict {
+		t.Fatalf("concurrent updates returned HTTP %d and %d", a, b)
+	}
+	if _, err := service.authenticate(t.Context(), organizer.Value); !errors.Is(err, sql.ErrNoRows) {
+		t.Fatalf("organizer's session survived the role change: %v", err)
 	}
 }

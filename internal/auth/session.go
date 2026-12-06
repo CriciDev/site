@@ -9,9 +9,15 @@ import (
 	"net/http"
 	"net/url"
 	"time"
+
+	"cricidev/site/pages/layout"
 )
 
 func (s *Service) Require(next http.HandlerFunc) http.HandlerFunc {
+	return s.require(next, false)
+}
+
+func (s *Service) require(next http.HandlerFunc, changesAccess bool) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
 		privateHeaders(w)
 		safeMethod := r.Method == http.MethodGet || r.Method == http.MethodHead
@@ -20,23 +26,10 @@ func (s *Service) Require(next http.HandlerFunc) http.HandlerFunc {
 			return
 		}
 		token := s.token(r, sessionCookie)
-		identity, err := s.authenticate(r.Context(), token)
-		if errors.Is(err, sql.ErrNoRows) {
-			if token != "" {
-				s.cookie(w, sessionCookie, "", -time.Second)
-			}
-			if safeMethod {
-				http.Redirect(w, r, "/admin/login?next="+url.QueryEscape(safeReturn(r.URL.EscapedPath())), http.StatusSeeOther)
-				return
-			}
-			s.problem(w, r, http.StatusForbidden, "Entre com uma conta autorizada para continuar.")
+		identity, ok := s.requestIdentity(w, r, token, safeMethod)
+		if !ok {
 			return
 		}
-		if err != nil {
-			s.problem(w, r, http.StatusInternalServerError, "Não foi possível verificar sua sessão.")
-			return
-		}
-		r = r.WithContext(context.WithValue(r.Context(), principalKey{}, identity))
 		if !safeMethod {
 			defer func() {
 				if r.MultipartForm != nil {
@@ -55,36 +48,74 @@ func (s *Service) Require(next http.HandlerFunc) http.HandlerFunc {
 				s.problem(w, r, status, "Abra novamente a página antes de enviar o formulário.")
 				return
 			}
+			// A sessão pode ter sido revogada enquanto o cliente enviava o formulário.
+			if changesAccess {
+				s.accessMu.Lock()
+				defer s.accessMu.Unlock()
+			} else {
+				s.accessMu.RLock()
+				defer s.accessMu.RUnlock()
+			}
+			identity, ok = s.requestIdentity(w, r, token, false)
+			if !ok {
+				return
+			}
 		}
-		next(w, r)
+		ctx := context.WithValue(r.Context(), principalKey{}, identity)
+		ctx = layout.WithAdminMenu(ctx, adminMenu(identity.user.Role), identity.csrf)
+		next(w, r.WithContext(ctx))
 	}
 }
 
+func (s *Service) requestIdentity(w http.ResponseWriter, r *http.Request, token string, readOnly bool) (principal, bool) {
+	identity, err := s.authenticate(r.Context(), token)
+	switch {
+	case err == nil:
+		return identity, true
+	case errors.Is(err, sql.ErrNoRows):
+		if token != "" {
+			s.cookie(w, sessionCookie, "", -time.Second)
+		}
+		if readOnly {
+			http.Redirect(w, r, "/admin/login?next="+url.QueryEscape(safeReturn(r.URL.EscapedPath())), http.StatusSeeOther)
+		} else {
+			s.problem(w, r, http.StatusForbidden, "Entre com uma conta autorizada para continuar.")
+		}
+	default:
+		s.problem(w, r, http.StatusInternalServerError, "Não foi possível verificar sua sessão.")
+	}
+	return principal{}, false
+}
+
 func (s *Service) checkCSRF(w http.ResponseWriter, r *http.Request, expected string) int {
-	mediaType, _, _ := mime.ParseMediaType(r.Header.Get("Content-Type"))
-	limit := int64(256 << 10)
-	if mediaType == "multipart/form-data" {
+	contentType := r.Header.Get("Content-Type")
+	mediaType, _, mediaErr := mime.ParseMediaType(contentType)
+	if mediaErr != nil && (contentType != "" || r.ContentLength != 0) {
+		return http.StatusBadRequest
+	}
+	var err error
+	switch mediaType {
+	case "multipart/form-data":
 		if r.URL.Path != "/admin/midia/enviar" {
 			return http.StatusBadRequest
 		}
-		limit = 51 << 20
+		r.Body = http.MaxBytesReader(w, r.Body, 51<<20)
+		err = r.ParseMultipartForm(1 << 20)
+	case "application/x-www-form-urlencoded", "":
+		r.Body = http.MaxBytesReader(w, r.Body, 256<<10)
+		err = r.ParseForm()
+	default:
+		return http.StatusBadRequest
 	}
-	r.Body = http.MaxBytesReader(w, r.Body, limit)
+	if err != nil {
+		var size *http.MaxBytesError
+		if errors.As(err, &size) {
+			return http.StatusRequestEntityTooLarge
+		}
+		return http.StatusBadRequest
+	}
 	values := r.Header.Values("X-CSRF-Token")
 	if len(values) == 0 {
-		var err error
-		if mediaType == "multipart/form-data" {
-			err = r.ParseMultipartForm(1 << 20)
-		} else {
-			err = r.ParseForm()
-		}
-		if err != nil {
-			var size *http.MaxBytesError
-			if errors.As(err, &size) {
-				return http.StatusRequestEntityTooLarge
-			}
-			return http.StatusBadRequest
-		}
 		values = r.PostForm["csrf"]
 	}
 	if len(values) != 1 || !tokenShape(values[0]) || subtle.ConstantTimeCompare([]byte(values[0]), []byte(expected)) != 1 {

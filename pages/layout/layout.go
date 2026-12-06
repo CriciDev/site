@@ -1,6 +1,9 @@
 package layout
 
-import "strings"
+import (
+	"context"
+	"strings"
+)
 
 type Meta struct {
 	Title, Description, Canonical, Image string
@@ -20,11 +23,11 @@ func DefaultSettings() Settings {
 	}
 }
 
-type navItem struct {
+type NavItem struct {
 	URL, Label string
 }
 
-var publicNav = []navItem{
+var publicNav = []NavItem{
 	{"/eventos", "Eventos"},
 	{"/galeria", "Galeria"},
 	{"/projetos", "Projetos"},
@@ -32,15 +35,45 @@ var publicNav = []navItem{
 	{"/sobre", "Sobre"},
 }
 
-var adminNav = []navItem{
-	{"/admin", "Painel"},
-	{"/admin/solicitacoes", "Solicitações"},
-	{"/admin/aprovacoes", "Aprovações"},
+type adminMenuKey struct{}
+
+type adminMenu struct {
+	items []NavItem
+	csrf  string
+}
+
+func WithAdminMenu(ctx context.Context, items []NavItem, csrf string) context.Context {
+	return context.WithValue(ctx, adminMenuKey{}, adminMenu{items: items, csrf: csrf})
+}
+
+func adminNavigation(ctx context.Context) adminMenu {
+	menu, _ := ctx.Value(adminMenuKey{}).(adminMenu)
+	return menu
+}
+
+func htmxRoute(path string) bool {
+	switch path {
+	case "/eventos", "/ecossistema", "/conhecimento":
+		return true
+	}
+	return strings.HasPrefix(path, "/retrospectiva/")
 }
 
 func route(path string) string {
 	path, _, _ = strings.Cut(path, "?")
 	return path
+}
+
+func navSection(current string, groups ...[]NavItem) string {
+	var active string
+	for _, items := range groups {
+		for _, item := range items {
+			if len(item.URL) > len(active) && activeSection(current, item.URL) {
+				active = item.URL
+			}
+		}
+	}
+	return active
 }
 
 func activeSection(path, target string) bool {

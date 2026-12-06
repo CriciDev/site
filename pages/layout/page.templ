@@ -10,10 +10,20 @@ templ Page(meta Meta, theme string, settings Settings, path string, body templ.C
 			scheme, background = "light", "#ffffff"
 			target, label, glyph = "dark", "Usar tema escuro", "☾"
 		}
-		links := publicNav
+		current := route(path)
+		brandURL, navLabel := "/", "Navegação principal"
+		menu := adminNavigation(ctx)
+		links, tools := publicNav, []NavItem(nil)
 		if meta.Admin {
-			links = adminNav
+			links = menu.items
+			if len(links) > 0 {
+				brandURL, navLabel = "/admin", "Navegação administrativa"
+			}
+			if len(links) > 4 {
+				links, tools = links[:4], links[4:]
+			}
 		}
+		active := navSection(current, links, tools)
 	}}
 	<!doctype html>
 	<html lang="pt-BR" data-theme={ scheme }>
@@ -57,40 +67,50 @@ templ Page(meta Meta, theme string, settings Settings, path string, body templ.C
 				}
 			}
 			<link rel="icon" type="image/png" href="/assets/img/logo-small.png"/>
-			<link rel="preconnect" href="https://fonts.googleapis.com"/>
-			<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin/>
-			<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=JetBrains+Mono:wght@400;500;600&amp;family=Space+Grotesk:wght@400;500;700&amp;display=swap"/>
 			<link rel="stylesheet" href="/assets/css/app.css"/>
-			if activeSection(route(path), "/eventos") {
+			if activeSection(current, "/eventos") {
 				<link rel="stylesheet" href="/assets/css/agenda.css"/>
 			}
-			if activeSection(route(path), "/galeria") {
+			if activeSection(current, "/galeria") || activeSection(current, "/admin/midia") || current == "/admin/uploads" {
 				<link rel="stylesheet" href="/assets/css/media.css"/>
 			}
-			if activeSection(route(path), "/retrospectiva") {
+			if activeSection(current, "/retrospectiva") {
 				<link rel="stylesheet" href="/assets/css/recap.css"/>
 			}
-			<meta name="htmx-config" content='{"allowEval":false,"allowScriptTags":false,"includeIndicatorStyles":false,"selfRequestsOnly":true}'/>
-			<script defer src="https://unpkg.com/htmx.org@1.9.12/dist/htmx.min.js" integrity="sha384-ujb1lZYygJmzgSwoxRggbCHcjc0rB2XoQrxeTUQyRjrOnlCoYta87iKBWq3EsdM2" crossorigin="anonymous"></script>
+			if htmxRoute(current) {
+				<meta name="htmx-config" content='{"allowEval":false,"allowScriptTags":false,"includeIndicatorStyles":false,"selfRequestsOnly":true,"historyCacheSize":0,"historyRestoreAsHxRequest":false,"timeout":10000}'/>
+				<script defer src="/assets/js/htmx-2.0.11.min.js" integrity="sha384-2OatzQy1H+Zd/IIrjr1TcuDGqLXeHhbooAyJY1KdQMKnr4LZ22k31GBLdYKHmVjg"></script>
+			}
 			<script defer src="/assets/js/navigation.js"></script>
+			if current == "/" {
+				<script defer src="/assets/js/carousel.js"></script>
+			}
 			if !meta.Admin && !meta.NoIndex {
 				<script defer src="/assets/js/analytics.js"></script>
-				if route(path) == "/" {
-					<script defer src="/assets/js/carousel.js"></script>
-				}
 			}
 		</head>
-		<body>
+		<body class={ templ.KV("adminShell", meta.Admin && len(links) > 0) }>
 			<a class="skipLink" href="#conteudo">Ir para o conteúdo</a>
 			<header class="topBar">
 				<div class="shell topBarInner">
-					<a class="brand" href="/">
+					<a class="brand" href={ templ.URL(brandURL) }>
 						<img src="/assets/img/logo-small.png" width="96" height="96" alt=""/>
 						<span>Criciúma Devs</span>
 					</a>
-					<nav class="siteNav navDesktop" aria-label="Navegação principal">
-						@navLinks(links, route(path))
-					</nav>
+					if len(links) > 0 {
+						<nav class="siteNav navDesktop" aria-label={ navLabel }>
+							@navLinks(links, current, active)
+							if len(tools) > 0 {
+								<details class="adminTools" data-nav-disclosure>
+									<summary class="adminToolsToggle">Ferramentas</summary>
+									<div class="siteNav adminToolsLinks">
+										@navLinks(tools, current, active)
+										@logoutForm(menu.csrf)
+									</div>
+								</details>
+							}
+						</nav>
+					}
 					<div class="topBarActions">
 						<form class="themeForm" method="post" action="/tema">
 							<input type="hidden" name="return_to" value={ path }/>
@@ -102,18 +122,24 @@ templ Page(meta Meta, theme string, settings Settings, path string, body templ.C
 						if !meta.Admin && settings.WhatsApp != "" {
 							<a class="button buttonPrimary headerWhatsApp" data-track="cta_join_header" href={ settings.WhatsApp }>Entrar no WhatsApp</a>
 						}
-						<details class="navDisclosure">
-							<summary class="navToggle" aria-controls="menuPrincipal">
-								<span class="menuGlyph" aria-hidden="true"><span></span><span></span><span></span></span>
-								<span class="visuallyHidden">Menu principal</span>
-							</summary>
-							<nav id="menuPrincipal" class="siteNav navMobile" aria-label="Navegação principal">
-								@navLinks(links, route(path))
-								if !meta.Admin && settings.WhatsApp != "" {
-									<a class="button buttonPrimary" data-track="cta_join_menu" href={ settings.WhatsApp }>Entrar no WhatsApp</a>
-								}
-							</nav>
-						</details>
+						if len(links) > 0 {
+							<details class="navDisclosure" data-nav-disclosure>
+								<summary class="navToggle" aria-controls="menuPrincipal">
+									<span class="menuGlyph" aria-hidden="true"><span></span><span></span><span></span></span>
+									<span class="visuallyHidden">{ navLabel }</span>
+								</summary>
+								<nav id="menuPrincipal" class="siteNav navMobile" aria-label={ navLabel }>
+									@navLinks(links, current, active)
+									@navLinks(tools, current, active)
+									if !meta.Admin && settings.WhatsApp != "" {
+										<a class="button buttonPrimary" data-track="cta_join_menu" href={ settings.WhatsApp }>Entrar no WhatsApp</a>
+									}
+									if meta.Admin {
+										@logoutForm(menu.csrf)
+									}
+								</nav>
+							</details>
+						}
 					</div>
 				</div>
 			</header>
@@ -123,7 +149,7 @@ templ Page(meta Meta, theme string, settings Settings, path string, body templ.C
 			if meta.Admin {
 				<footer class="footer">
 					<div class="shell footerInner">
-						<a class="footerBrand" href="/">Criciúma Devs</a>
+						<a class="footerBrand" href={ templ.URL(brandURL) }>Criciúma Devs</a>
 						<a href="/">Ver site público</a>
 					</div>
 				</footer>
@@ -134,11 +160,20 @@ templ Page(meta Meta, theme string, settings Settings, path string, body templ.C
 	</html>
 }
 
-templ navLinks(items []navItem, current string) {
+templ navLinks(items []NavItem, current, active string) {
 	for _, item := range items {
-		<a class={ templ.KV("navLinkActive", activeSection(current, item.URL)) } href={ item.URL } if current == item.URL {
+		<a class={ templ.KV("navLinkActive", active == item.URL) } href={ item.URL } if current == item.URL {
 			aria-current="page"
 		}>{ item.Label }</a>
+	}
+}
+
+templ logoutForm(csrf string) {
+	if csrf != "" {
+		<form class="adminLogout" method="post" action="/admin/sair">
+			<input type="hidden" name="csrf" value={ csrf }/>
+			<button class="button buttonSecondary" type="submit">Sair</button>
+		</form>
 	}
 }
 

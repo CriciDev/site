@@ -51,6 +51,7 @@ type Service struct {
 	origin   string
 	redirect string
 	secure   bool
+	accessMu sync.RWMutex
 
 	mu         sync.Mutex
 	attempts   map[string]oauthAttempt
@@ -103,7 +104,11 @@ func New(ctx context.Context, db *sql.DB, site *web.Site, cfg Config) (*Service,
 		return nil, errors.New("GitHub OAuth callback requires HTTPS outside loopback")
 	}
 	s.secure = callback.Scheme == "https"
-	s.origin = callback.Scheme + "://" + callback.Host
+	originHost := callback.Host
+	if port := callback.Port(); (s.secure && port == "443") || (!s.secure && port == "80") {
+		originHost = strings.TrimSuffix(originHost, ":"+port)
+	}
+	s.origin = callback.Scheme + "://" + originHost
 	s.redirect = callback.String()
 	if err := s.bootstrap(ctx, cfg.BootstrapIDs); err != nil {
 		return nil, err
@@ -119,10 +124,11 @@ func (s *Service) Register(mux *http.ServeMux) {
 	mux.HandleFunc("GET /admin/login", s.login)
 	mux.HandleFunc("POST /admin/oauth/start", s.beginOAuth)
 	mux.HandleFunc("GET "+callbackPath, s.completeOAuth)
-	mux.HandleFunc("POST /admin/sair", s.Require(s.logout))
+	mux.HandleFunc("POST /admin/sair", s.require(s.logout, true))
 	mux.HandleFunc("GET /admin/acessos", s.Require(s.accesses))
-	mux.HandleFunc("POST /admin/acessos", s.Require(s.saveAccess))
-	mux.HandleFunc("POST /admin/acessos/{id}", s.Require(s.saveAccess))
+	mux.HandleFunc("POST /admin/acessos", s.require(s.saveAccess, true))
+	mux.HandleFunc("POST /admin/acessos/filtrar", s.Require(s.accesses))
+	mux.HandleFunc("POST /admin/acessos/{id}", s.require(s.saveAccess, true))
 }
 
 func (s *Service) render(w http.ResponseWriter, r *http.Request, status int, title string, body templ.Component) {
@@ -136,9 +142,7 @@ func (s *Service) problem(w http.ResponseWriter, r *http.Request, status int, me
 
 func privateHeaders(w http.ResponseWriter) {
 	w.Header().Set("Cache-Control", "no-store")
-	if w.Header().Get("Referrer-Policy") == "" {
-		w.Header().Set("Referrer-Policy", "same-origin")
-	}
+	w.Header().Set("Referrer-Policy", "strict-origin")
 	w.Header().Set("X-Robots-Tag", "noindex, nofollow")
 }
 

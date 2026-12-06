@@ -68,6 +68,43 @@ func TestEventsHandlerClosesSessionAfterOutOfOrderEvents(t *testing.T) {
 	}
 }
 
+func TestStaticAssetsUseHTTPRevalidationAndStayInsideAssets(t *testing.T) {
+	t.Chdir(t.TempDir())
+	if err := os.MkdirAll("assets/js", 0700); err != nil {
+		t.Fatal(err)
+	}
+	for _, filename := range []string{"assets/js/app.js", "assets/js/app.test.js", "local.css"} {
+		if err := os.WriteFile(filename, []byte("fixture"), 0600); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if err := os.Symlink("../local.css", "assets/link.css"); err != nil {
+		t.Fatal(err)
+	}
+	mux := http.NewServeMux()
+	mux.Handle("GET /assets/", assetServer())
+	first := httptest.NewRecorder()
+	mux.ServeHTTP(first, httptest.NewRequest(http.MethodGet, "/assets/js/app.js", nil))
+	modified := first.Header().Get("Last-Modified")
+	if first.Code != http.StatusOK || modified == "" || first.Header().Get("Cache-Control") != "public, max-age=300" || first.Body.String() != "fixture" {
+		t.Fatalf("asset response has wrong bytes or cache settings: HTTP %d, %v", first.Code, first.Header())
+	}
+	revalidated := httptest.NewRecorder()
+	request := httptest.NewRequest(http.MethodGet, "/assets/js/app.js", nil)
+	request.Header.Set("If-Modified-Since", modified)
+	mux.ServeHTTP(revalidated, request)
+	if revalidated.Code != http.StatusNotModified || revalidated.Body.Len() > 0 {
+		t.Fatalf("revalidation returned HTTP %d with %d bytes", revalidated.Code, revalidated.Body.Len())
+	}
+	for _, path := range []string{"/assets/js/", "/assets/js/app.test.js", "/assets/link.css", "/assets/missing.css"} {
+		rejected := httptest.NewRecorder()
+		mux.ServeHTTP(rejected, httptest.NewRequest(http.MethodGet, path, nil))
+		if rejected.Code != http.StatusNotFound || rejected.Header().Get("Cache-Control") != "" {
+			t.Fatalf("unserved path %s returned HTTP %d or a cache directive", path, rejected.Code)
+		}
+	}
+}
+
 func newTestStore(t *testing.T) (*analytics.Store, *sql.DB) {
 	t.Helper()
 
