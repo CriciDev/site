@@ -1,0 +1,20 @@
+{
+  "detector": {
+    "ignoreRules": [],
+    "ignoreFiles": [],
+    "ignoreValues": [
+      {
+        "rule": "overused-font",
+        "value": "inter",
+        "createdAt": "2026-12-06T00:26:08.042Z",
+        "reason": "Manual de marca aprovado em 05/12/2026: seção 8 define Inter para textos e formulários"
+      },
+      {
+        "rule": "overused-font",
+        "value": "space grotesk",
+        "createdAt": "2026-12-06T00:26:08.061Z",
+        "reason": "Manual de marca aprovado em 05/12/2026: seção 8 define Space Grotesk como fonte principal e de títulos"
+      }
+    ]
+  }
+}
