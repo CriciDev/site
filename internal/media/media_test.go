@@ -45,6 +45,10 @@ type mediaFixture struct {
 const testOrigin = "http://127.0.0.1:18182"
 
 func mediaTestFixture(t *testing.T) mediaFixture {
+	return mediaTestFixtureWithConfig(t, Config{})
+}
+
+func mediaTestFixtureWithConfig(t *testing.T, cfg Config) mediaFixture {
 	t.Helper()
 	ctx := t.Context()
 	conn, err := sql.Open("sqlite", filepath.Join(t.TempDir(), "site.db"))
@@ -59,7 +63,8 @@ func mediaTestFixture(t *testing.T) mediaFixture {
 	if err := db.Apply(ctx, conn); err != nil {
 		t.Fatal(err)
 	}
-	service, err := New(ctx, conn, Config{LocalDir: t.TempDir()})
+	cfg.LocalDir = t.TempDir()
+	service, err := New(ctx, conn, cfg)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -148,7 +153,11 @@ func testUpload(t *testing.T, data []byte, event, origin string) *http.Request {
 }
 
 func TestPublicUploadApprovalAndRevocation(t *testing.T) {
-	f := mediaTestFixture(t)
+	checkUploadApprovalAndRevocation(t, mediaTestFixture(t))
+}
+
+func checkUploadApprovalAndRevocation(t *testing.T, f mediaFixture) {
+	t.Helper()
 	ctx := t.Context()
 	tx, err := f.db.BeginTx(ctx, nil)
 	if err != nil {
@@ -272,13 +281,20 @@ func TestPublicUploadApprovalAndRevocation(t *testing.T) {
 	if objects, err := Inventory(ctx, f.db); err != nil || len(objects) != 0 {
 		t.Fatalf("inventário incluiu arquivo revogado: %v %v", objects, err)
 	}
-	if _, err := f.service.OpenObject(ctx, Object{Backend: "local", Key: assetID}); err == nil {
-		t.Fatal("objeto revogado permaneceu no volume local")
+	if object, err := f.service.OpenObject(ctx, Object{Backend: f.service.active, Key: assetID}); !missingObject(err) {
+		if object != nil {
+			object.Close()
+		}
+		t.Fatalf("objeto revogado permaneceu em %s ou houve falha de leitura: %v", f.service.active, err)
 	}
 }
 
 func TestQuarantineHonorsHoldAndUploadLimits(t *testing.T) {
-	f := mediaTestFixture(t)
+	checkQuarantineHonorsHoldAndUploadLimits(t, mediaTestFixture(t))
+}
+
+func checkQuarantineHonorsHoldAndUploadLimits(t *testing.T, f mediaFixture) {
+	t.Helper()
 	f.form(t, "/admin/uploads", url.Values{
 		"csrf": {f.csrf}, "photo": {"11"}, "pdf": {"20"}, "count": {"10"}, "total": {"50"},
 	}, http.StatusUnprocessableEntity)
@@ -385,13 +401,19 @@ func TestS3PrivateObjectsConditionalWrite(t *testing.T) {
 
 func TestBackendMigrationVerifiesBeforeCutoverAndKeepsRevocation(t *testing.T) {
 	f := mediaTestFixture(t)
+	checkBackendMigration(t, f, mockS3(t, f.service.localDir))
+}
+
+func checkBackendMigration(t *testing.T, f mediaFixture, cfg Config) {
+	t.Helper()
 	ctx := t.Context()
 	f.send(t, testUpload(t, testPNG(t), "", testOrigin), http.StatusSeeOther)
 	objects, err := Inventory(ctx, f.db)
 	if err != nil || len(objects) != 2 {
 		t.Fatalf("inventário inicial = %v (%v)", objects, err)
 	}
-	service, err := New(ctx, f.db, mockS3(t, f.service.localDir))
+	cfg.LocalDir = f.service.localDir
+	service, err := New(ctx, f.db, cfg)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -468,24 +490,46 @@ func TestPhotoRotationAndMetadataRemoval(t *testing.T) {
 	}
 }
 
-type failThumbnail struct{ objectStorage }
+type failThumbnail struct {
+	objectStorage
+	written *string
+}
 
 func (s failThumbnail) put(ctx context.Context, key string, body io.ReadSeeker, size int64) error {
 	if strings.HasSuffix(key, "-mini") {
 		return errors.New("falha sintética no backend")
 	}
-	return s.objectStorage.put(ctx, key, body, size)
+	if err := s.objectStorage.put(ctx, key, body, size); err != nil {
+		return err
+	}
+	*s.written = key
+	return nil
 }
 
 func TestUploadStorageFailureLeavesNoPublicOrPendingRecord(t *testing.T) {
-	f := mediaTestFixture(t)
-	original := f.service.stores["local"]
-	f.service.stores["local"] = failThumbnail{original}
+	checkUploadStorageFailure(t, mediaTestFixture(t))
+}
+
+func checkUploadStorageFailure(t *testing.T, f mediaFixture) {
+	t.Helper()
+	backend := f.service.active
+	original := f.service.stores[backend]
+	var written string
+	f.service.stores[backend] = failThumbnail{objectStorage: original, written: &written}
 	f.send(t, testUpload(t, testPNG(t), "", testOrigin), http.StatusServiceUnavailable)
+	if written == "" {
+		t.Fatal("a falha precisa ocorrer após a gravação do original")
+	}
+	if object, err := original.open(t.Context(), written); !missingObject(err) {
+		if object != nil {
+			object.Close()
+		}
+		t.Fatalf("arquivo parcial permaneceu em %s ou houve erro de leitura: %v", backend, err)
+	}
 	var active, requests int
 	if err := f.db.QueryRowContext(t.Context(), "SELECT (SELECT count(*) FROM media_assets WHERE deleted_at IS NULL), (SELECT count(*) FROM admin_requests)").Scan(&active, &requests); err != nil || active != 0 || requests != 0 {
 		t.Fatalf("falha deixou dados ativos: %d arquivos, %d solicitações, %v", active, requests, err)
 	}
-	f.service.stores["local"] = original
+	f.service.stores[backend] = original
 	f.send(t, testUpload(t, testPNG(t), "", testOrigin), http.StatusSeeOther)
 }

@@ -15,6 +15,7 @@ import (
 
 	schema "cricidev/site/db"
 	"cricidev/site/internal/media"
+	"cricidev/site/internal/testlab"
 )
 
 func TestBackupAndRestoreThroughMediaBackends(t *testing.T) {
@@ -36,7 +37,11 @@ func TestBackupAndRestoreThroughMediaBackends(t *testing.T) {
 				t.Fatal(err)
 			}
 			config := media.Config{Backend: backend, LocalDir: t.TempDir()}
-			if backend == "s3" {
+			if backend == "s3" && os.Getenv("CRICIDEV_LAB_S3_ENDPOINT") != "" {
+				real := testlab.S3(t)
+				config.S3Endpoint, config.S3Region, config.S3Bucket = real.Endpoint, real.Region, real.Bucket
+				config.S3AccessKey, config.S3SecretKey, config.S3Prefix = real.ID, real.Secret, real.Prefix
+			} else if backend == "s3" {
 				server := fakeS3(t)
 				config.S3Endpoint, config.S3Region, config.S3Bucket = server.URL, "us-east-1", "media-fixture"
 				config.S3AccessKey, config.S3SecretKey, config.S3Prefix = "key-test", "secret-test", "source"
@@ -75,7 +80,7 @@ func TestBackupAndRestoreThroughMediaBackends(t *testing.T) {
 			if _, err := Restore(ctx, archive, filepath.Join(t.TempDir(), "forbidden.sqlite"), testKey, MediaStorage(source), Reconcile(authority)); err == nil || errors.Is(err, os.ErrExist) {
 				t.Fatalf("restore must reject using the source media namespace before writes, got %v", err)
 			}
-			config.LocalDir, config.S3Prefix = t.TempDir(), "restore"
+			config.LocalDir, config.S3Prefix = t.TempDir(), config.S3Prefix+"-restore"
 			target, err := media.New(ctx, nil, config)
 			if err != nil {
 				t.Fatal(err)
