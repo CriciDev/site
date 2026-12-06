@@ -7,7 +7,7 @@ Elaborado em 04/12/2026. Atualizado na branch de implementação em 05/12/2026. 
 | Variáveis | Uso |
 | --- | --- |
 | `ADDR`, `DB_PATH` | Bind do servidor e arquivo SQLite. No Compose, `:8080` e `/data/cricidev.db`. |
-| `PUBLIC_URL`, `SITE_NOINDEX`, `SITE_JOBS_DISABLED` | Origem HTTPS pública ou HTTP em loopback. Use `SITE_NOINDEX=1` em homologação. Use `SITE_JOBS_DISABLED=1` em testes sem integrações e no primeiro boot após restauração. |
+| `PUBLIC_URL`, `SITE_NOINDEX`, `SITE_JOBS_DISABLED` | Origem HTTPS pública ou HTTP em loopback. Use `SITE_NOINDEX=1` em homologação. Use `SITE_JOBS_DISABLED=1` em testes sem integrações e no primeiro boot após restauração. A sincronização da autoridade externa, quando configurada, continua ativa. |
 | `APP_VERSION` | Identificação opcional da imagem no manifesto de backup. |
 | `GITHUB_CLIENT_ID`, `GITHUB_CLIENT_SECRET`, `GITHUB_BOOTSTRAP_IDS` | Credenciais da OAuth App e lista CSV de IDs numéricos iniciais. Callback em `${PUBLIC_URL}/admin/oauth/callback`. Cada sessão consulta a autorização local. |
 | `MEDIA_BACKEND`, `MEDIA_DIR` | `local` por padrão, `s3` para S3 ou R2. O volume de mídia local padrão fica ao lado do SQLite. No Compose, `/data/media`. |
@@ -16,13 +16,18 @@ Elaborado em 04/12/2026. Atualizado na branch de implementação em 05/12/2026. 
 | `SMTP_MASTER_KEY`, `SMTP_ALLOWED_HOSTS`, `SMTP_PRIVATE_RELAY_HOSTS`, `SMTP_TEST_RECIPIENTS` | Chave de 32 bytes em Base64 e listas CSV exatas. A primeira é necessária para gravar e usar senha SMTP. Limite relay e destinos de teste aos previamente autorizados. |
 | `BACKUP_LOCAL_DIR`, `BACKUP_EXTERNAL_DIR`, `BACKUP_KEY`, `BACKUP_HOUR`, `BACKUP_RETENTION_DAYS` | Destinos de cópia, chave externa e janela. Use volume externo separado e confira o estado da cópia no painel. [Backup e restauração](backup.md) |
 
-Configure a OAuth App de homologação com callback HTTPS no domínio escolhido. No primeiro boot, o bootstrap concede acesso apenas aos IDs indicados. Depois, use `/admin/acessos` para os demais responsáveis e revogações. Designe os administradores que podem atuar em casos restritos e configure e-mails individuais autorizados. O proxy deve omitir de logs a query do callback OAuth e dados de formulário. Após recuperação, abra uma sessão GitHub nova.
+### GitHub OAuth
+
+A aplicação de homologação registrada tem callback `http://127.0.0.1:18390/admin/oauth/callback`. O proprietário gera um `Client secret` em **Developer settings → OAuth Apps**, guarda o valor em um arquivo de ambiente local protegido e injeta `GITHUB_CLIENT_ID` e `GITHUB_CLIENT_SECRET` no laboratório. Use a origem literal `http://127.0.0.1:18390` ao abrir e configurar o callback. O [roteiro do laboratório](homologacao.md) descreve o ambiente e o teste de integração. [Configuração de OAuth App no GitHub](https://docs.github.com/en/apps/oauth-apps/building-oauth-apps/creating-an-oauth-app)
+
+Para produção, registre uma OAuth App independente, com a homepage no domínio aprovado e callback `${PUBLIC_URL}/admin/oauth/callback` em HTTPS. Deixe Device Flow e correspondência por wildcard desabilitados. Cadastre IDs numéricos aprovados em `GITHUB_BOOTSTRAP_IDS` antes do primeiro boot. Use `/admin/acessos` para os demais responsáveis, papéis e revogações. Cadastre separadamente a autorização para triagem de casos restritos e os e-mails permitidos. O proxy deve omitir de logs a query do callback OAuth e o corpo dos formulários. Após uma recuperação, solicite um novo login pelo GitHub. [Regras de callback OAuth](https://docs.github.com/en/apps/oauth-apps/building-oauth-apps/authorizing-oauth-apps#redirect-urls)
 
 ## Docker/Coolify
 
 - Preservar Dockerfile/Compose e Go SSR. Implantar o serviço em Coolify com domínio e HTTPS confirmados pelos mantenedores; homologação isolada de produção. Health check /health, logs sem dados pessoais, desligamento gracioso, migração versionada e rollback. Verificar TLS e origem pública de callbacks OAuth atrás do proxy.
 - Persistir SQLite, mídia local e diretório de trabalho necessário em volumes separados ou estrutura equivalente, nunca filesystem efêmero; UID/permissões adequados. Uma instância ativa para SQLite; não escalar réplicas compartilhando arquivo sem ADR e testes.
 - Configure `PUBLIC_URL` no proxy HTTPS e aponte o health check para `/health`. O container também executa `/app/site health`. `DB_PATH` e `MEDIA_DIR` continuam no volume persistente após upgrade. Injete os segredos pelo ambiente ou pelo Coolify.
+- No Coolify, monte a origem persistente e os dois destinos de backup em caminhos distintos no container. Valide as permissões e a sincronização de arquivos no volume externo. Reserve espaço temporário privado para os formulários multipart e dê à instância pelo menos a janela de desligamento do Compose.
 - Não implantar produção, adquirir plano, configurar conta externa ou alterar o upstream sem autorização. Acesso a Coolify e credenciais reais ainda não foram fornecidos/validados nesta revisão.
 
 ## Armazenamento de fotos e PDFs
@@ -32,6 +37,8 @@ Suportar dois adaptadores reais: volume local persistente e S3 compatível/R2. S
 Para mudar de backend, pare a aplicação que escreve no volume e mantenha o acesso aos dois destinos privados. Execute `go run ./cmd/site media-migrate s3` ou `go run ./cmd/site media-migrate local` com o mesmo `DB_PATH` e a configuração dos dois destinos. O comando confere tamanho e hash após cópia e atualiza as referências em transação. Configure `MEDIA_BACKEND` no próximo boot e confira leitura e remoção com dados autorizados. Preserve a origem durante a janela de rollback. Para voltar, use `media-migrate` com o backend anterior e ajuste novamente `MEDIA_BACKEND` antes de iniciar.
 
 O backend S3 usa o SDK oficial da AWS para Go. O processamento de fotos usa `golang.org/x/image` para decodificar WebP e gerar derivados. O bucket de homologação, as credenciais e a retenção final das cópias ainda dependem do ambiente escolhido.
+
+Em caso de revogação, as rotas de entrega deixam de autorizar o objeto e a limpeza física tenta novamente os destinos registrados. O operador verifica `Painel → Operação` e corrige o volume ou as credenciais se necessário. Para confirmar exclusão física em bucket versionado ou replicado, configure o descarte também nas versões e réplicas do provedor. Confira esse comportamento no provedor real antes de aprovar a política de remoção.
 
 ## SMTP administrável
 
@@ -51,6 +58,22 @@ Administrador ajusta limites de fotos/PDFs dentro de tetos técnicos que não po
 - Backup: diário, automatizado, consistente e com cópia externa protegida. Usar mecanismo de backup online SQLite suportado ou parada coordenada; não copiar somente arquivo principal aberto com WAL ativo. Criar manifesto de versão do app/schema, data, hashes, referências/objetos e configurações não secretas; coordenar snapshot de mídia e banco para evitar referências órfãs. Externo em domínio de falha separado, cifrado, acesso mínimo, verificação de integridade e retenção configurável conforme política. Segredos/chaves de recuperação sob procedimento separado; não armazenar chave de decifração no mesmo pacote. Registrar sucesso somente após validar cópia externa, registrar falha e alertar responsáveis.
 - Evitar duplicidade de jobs após restart, impedir execuções concorrentes perigosas e não bloquear servidor durante trabalho longo. Parâmetros de execução e evidência visíveis apenas a responsáveis autorizados.
 
+### Alertas no painel
+
+O administrador encontra os sinais em `/admin#operacao` e pelo link na central de solicitações. Cada serviço tem um sinal persistente. Uma verificação bem-sucedida encerra o alerta; o painel não envia e-mails de operação. A fila de e-mail continua exibindo entregas e falhas somente para quem tem acesso à solicitação correspondente.
+
+| Sinal | Disparo e ação do operador |
+| --- | --- |
+| Backup | Falha na última execução, autoridade indisponível ou execução interrompida por mais de quatro horas. Confira o volume e a etapa registrada antes de refazer o backup. |
+| Backup atrasado | Após 27 horas sem uma cópia externa verificada. Confira agendamento, disponibilidade do volume e resultado da próxima cópia. |
+| Armazenamento | O ciclo de 30 minutos faz uma gravação privada descartável, verifica leitura e limpeza e tenta excluir os arquivos revogados pendentes. Confira montagem, credenciais e política do bucket. |
+| SMTP | Duas sondagens seguidas de configuração, TLS e autenticação falharam. A rotina de 30 minutos não envia mensagem. Use o teste controlado do painel para verificar entrega. |
+| GitHub público | Falhas após três tentativas ou mais de 36 horas com cache ativo desatualizado. O catálogo usa a última resposta disponível e mostra a data. |
+| Retenção | O ciclo diário falhou. Confira as políticas e a execução antes de dar o descarte por concluído. |
+| Integridade | Falha do `quick_check` ou da verificação referencial diária. Isole e preserve o estado e siga a recuperação. |
+
+Os eventos operacionais guardam o estado do serviço. Os detalhes dos casos continuam na central restrita. A janela de 27 horas admite até três horas de tolerância em relação ao ciclo diário.
+
 ## Restauração e rollback
 
 Use o [procedimento de backup e restauração](backup.md) para a cópia manual, a tarefa diária e o ensaio em um destino isolado.
@@ -64,4 +87,10 @@ Teste periódico obrigatório em ambiente isolado; sugestão operacional inicial
 
 ## Checklist de publicação
 
-Domínio, convite WhatsApp e contatos confirmados; OAuth restrito testado com IDs reais autorizados (incluindo recusa/revogação); SMTP real validado; local e S3/R2 homologados; backup e cópia externa e restore demonstrados; política de privacidade/retenção, conduta, direitos de imagem e responsáveis confirmados; páginas e fluxos críticos mobile/desktop verificados; SEO/GEO factual; homologação com membros voluntários concluída e feedback tratado; aprovação de publicação e rollback. Ausência de qualquer evidência deve ser registrada como pendência, não escondida. Manter somente ferramentas de verificação existentes.
+- [ ] Confirmar domínio HTTPS, proxy, convite WhatsApp, e-mail e canais oficiais.
+- [ ] Registrar OAuth App de produção e testar os três papéis, usuário recusado, revogação e logout com as identidades autorizadas.
+- [ ] Validar relay SMTP, storage privado escolhido e tratamento de versões e réplicas no provedor.
+- [ ] Validar persistência e recuperação no Coolify. Confirmar janela, retenção, chaves e montagem externa em domínio de falha independente, com ensaio de perda da origem e retorno.
+- [ ] Aprovar textos de privacidade e conduta, prazos e exceções, responsáveis pelos casos, lista de apoiadores e direitos de imagem.
+- [ ] Revisar metadados no domínio real e repetir jornadas críticas com membros voluntários, dispositivos físicos e leitor de tela. Registrar e resolver as falhas encontradas.
+- [ ] Obter aprovação dos mantenedores para integração, publicação e procedimento de rollback.

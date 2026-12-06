@@ -14,7 +14,17 @@ Aceito para a implementação em 05/12/2026. Os tipos editoriais compartilham id
 
 Solicitações, sessões, arquivos e cache do GitHub têm tabelas próprias. Propostas ficam privadas e podem se vincular a um rascunho sem copiar dados de contato. A foto ou PDF publicado referencia um objeto privado por identificador. A entrega consulta o registro público e o direito vigente. O inventário preserva o backend de origem. A transição de backend exige copiar, verificar os objetos de destino e atualizar as referências de uma vez.
 
-O modelo reduz duplicação de estados e permissões entre domínios. Filtros públicos aplicam regras de agenda, cronologia e direitos usando os snapshots publicados. Se o acervo ultrapassar a capacidade de leitura demonstrada em homologação, indexe os campos mais consultados em projeções persistentes, com a revisão publicada como fonte.
+O modelo mantém cada publicação vinculada a um snapshot. Despublicar retira a revisão pública. Uma remoção definitiva redige revisões e invalida referências. Revogar um arquivo bloqueia entrega e derivados pela autorização vigente e coloca a exclusão física em uma fila com novas tentativas. Quando um arquivo possui mais de uma referência, a retirada de um documento preserva os vínculos independentes ainda válidos. A [matriz de aceite](acceptance.md) registra a escala exercitada em homologação.
+
+## ADR 002 · Autoridade de recuperação fora do servidor
+
+Registrado em 05/12/2026. Uma cópia cifrada contém o banco e os objetos de sua geração. A restauração usa também a projeção cifrada atual no destino externo, com identidade da instalação, geração e marca durável de alteração pendente. A marca é persistida antes de concluir uma mudança rastreada. A atualização da projeção permite reconciliar exclusões, retenção e autorizações após a perda do estado local. Indisponibilidade, corrupção ou pendência na autoridade impedem a recuperação; leia os requisitos do volume e a sequência em [backup e restauração](backup.md).
+
+Acoplar a marca externa à transação foi necessário porque uma segunda cópia diária do banco abriria uma janela de reintrodução de dados entre a exclusão e a próxima cópia. A chamada de recuperação usa o volume atual como autoridade. O isolamento, a proteção contra restauração de uma versão antiga desse volume e a custódia das chaves fazem parte da configuração operacional.
+
+## Sinais de operação
+
+Os jobs registram um estado por serviço no SQLite. O painel apresenta alertas para o administrador e reutiliza a navegação da central. A verificação SMTP abre uma sessão TLS e autentica no relay configurado sem enviar mensagens. O estado do serviço é independente da fila de casos restritos. A cópia externa verificada, o estado da autoridade, o cache do GitHub, a integridade referencial e as verificações de armazenamento e retenção orientam a operação local. [Ritmo e procedimentos](operations.md#tarefas-operacionais)
 
 ## Organização sugerida
 
