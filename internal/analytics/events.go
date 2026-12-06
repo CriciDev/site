@@ -3,6 +3,7 @@ package analytics
 import (
 	"encoding/json"
 	"errors"
+	"regexp"
 	"strings"
 	"time"
 )
@@ -18,27 +19,29 @@ const (
 )
 
 type Event struct {
-	ID         string          `json:"id"`
-	Type       EventType       `json:"type"`
-	SessionID  string          `json:"session_id"`
-	Path       string          `json:"path"`
-	Target     string          `json:"target,omitempty"`
-	Label      string          `json:"label,omitempty"`
-	Referrer   string          `json:"referrer,omitempty"`
-	DurationMS int64           `json:"duration_ms,omitempty"`
-	Metadata   json.RawMessage `json:"metadata,omitempty"`
-	CreatedAt  time.Time       `json:"created_at,omitempty"`
+	ID         string    `json:"id"`
+	Type       EventType `json:"type"`
+	SessionID  string    `json:"session_id"`
+	Path       string    `json:"path"`
+	Target     string    `json:"target,omitempty"`
+	Sequence   int64     `json:"sequence,omitempty"`
+	DurationMS int64     `json:"duration_ms,omitempty"`
+
+	// Older clients still send these fields. Ingest never stores them.
+	Label     string          `json:"label,omitempty"`
+	Referrer  string          `json:"referrer,omitempty"`
+	Metadata  json.RawMessage `json:"metadata,omitempty"`
+	CreatedAt time.Time       `json:"created_at,omitempty"`
 }
 
-type Session struct {
-	ID         string    `json:"id"`
-	Path       string    `json:"path"`
-	Referrer   string    `json:"referrer,omitempty"`
-	UserAgent  string    `json:"user_agent,omitempty"`
-	StartedAt  time.Time `json:"started_at,omitempty"`
-	EndedAt    time.Time `json:"ended_at,omitempty"`
-	DurationMS int64     `json:"duration_ms,omitempty"`
-}
+const WhatsApp = "whatsapp"
+
+var (
+	ErrUntrackedPath = errors.New("untracked path")
+	ErrInvalidEvent  = errors.New("invalid event")
+	identifier       = regexp.MustCompile(`^[a-zA-Z0-9_-]{1,128}$`)
+	publicSlug       = regexp.MustCompile(`^[a-z0-9]+(?:-[a-z0-9]+)*$`)
+)
 
 func (e Event) Validate() error {
 	if e.Type == "" {
@@ -51,11 +54,11 @@ func (e Event) Validate() error {
 		return errors.New("invalid event type")
 	}
 
-	if strings.TrimSpace(e.SessionID) == "" {
-		return errors.New("session id is required")
+	if !identifier.MatchString(e.SessionID) || (e.ID != "" && !identifier.MatchString(e.ID)) {
+		return errors.New("invalid event or session id")
 	}
-	if len(e.SessionID) > 128 {
-		return errors.New("session id is too long")
+	if e.Sequence < 0 || e.Sequence > 1_000_000 {
+		return errors.New("invalid event sequence")
 	}
 
 	if strings.TrimSpace(e.Path) == "" {
@@ -86,4 +89,44 @@ func (e Event) Validate() error {
 	}
 
 	return nil
+}
+
+func trackedPath(raw string) string {
+	path := strings.TrimRight(strings.SplitN(strings.SplitN(raw, "?", 2)[0], "#", 2)[0], "/")
+	if path == "" && strings.HasPrefix(raw, "/") {
+		return "/"
+	}
+	switch path {
+	case "/eventos", "/galeria", "/projetos", "/vagas", "/sobre", "/apoie", "/contato",
+		"/conduta", "/privacidade", "/ecossistema", "/conhecimento", "/colaboradores",
+		"/eventos/:evento", "/galeria/midia/:registro", "/projetos/:projeto", "/retrospectiva/:ano":
+		return path
+	case "/eventos/sugerir", "/eventos/palestrar", "/projetos/sugerir":
+		return ""
+	}
+	// A client can put private data in a slug, so store only the public route pattern.
+	for _, route := range []struct{ prefix, pattern string }{
+		{"/eventos/", "/eventos/:evento"},
+		{"/galeria/midia/", "/galeria/midia/:registro"},
+		{"/projetos/", "/projetos/:projeto"},
+		{"/retrospectiva/", "/retrospectiva/:ano"},
+	} {
+		if slug, ok := strings.CutPrefix(path, route.prefix); ok && publicSlug.MatchString(slug) {
+			return route.pattern
+		}
+	}
+	return ""
+}
+
+func clickTarget(target string) string {
+	switch {
+	case target == WhatsApp || strings.HasPrefix(target, "cta_join_"):
+		return WhatsApp
+	case target == "github" || strings.HasPrefix(target, "cta_github_") || strings.HasPrefix(target, "cta_project_"):
+		return "github"
+	case target == "registration":
+		return "registration"
+	default:
+		return "other"
+	}
 }

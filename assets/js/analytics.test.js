@@ -4,65 +4,42 @@ const path = require('node:path');
 const test = require('node:test');
 const vm = require('node:vm');
 
+let nextID = 0;
+
 function runAnalyticsScript(overrides = {}) {
   const calls = [];
   let currentNow = overrides.now ?? 1000;
   const listeners = Object.create(null);
-  const storage = new Map();
-
-  const sessionStorage = {
-    getItem(key) {
-      return storage.has(key) ? storage.get(key) : null;
-    },
-    setItem(key, value) {
-      storage.set(key, String(value));
-    },
-  };
+  const storage = overrides.storage ?? new Map();
 
   const context = {
-    console,
     fetch: async (url, options) => {
-      calls.push({
-        url,
-        payload: JSON.parse(options.body),
-      });
-      return { ok: true };
+      const { body, ...request } = options;
+      calls.push({ url, request, payload: JSON.parse(body) });
+      return overrides.responses?.shift() ?? { ok: true, status: 202 };
     },
-    navigator: {
-      sendBeacon: () => false,
-    },
+    navigator: overrides.navigator ?? {},
     document: {
-      referrer: overrides.referrer ?? '',
+      readyState: 'loading',
+      referrer: 'https://example.test/?source=secret',
       visibilityState: 'visible',
-      addEventListener(type, handler) {
-        listeners[type] = handler;
-      },
+      addEventListener(type, handler) { listeners[type] = handler; },
     },
-    location: {
-      pathname: overrides.pathname ?? '/',
-      search: overrides.search ?? '',
+    location: { pathname: overrides.pathname ?? '/', search: '?message=private' },
+    sessionStorage: {
+      getItem: (key) => storage.get(key) ?? null,
+      setItem: (key, value) => storage.set(key, value),
     },
-    sessionStorage,
-    addEventListener(type, handler) {
-      listeners[type] = handler;
-    },
-    crypto: {
-      randomUUID: () => overrides.sessionId ?? 'session-1',
-    },
+    addEventListener(type, handler) { listeners[type] = handler; },
+    crypto: { randomUUID: () => `test-id-${++nextID}` },
     Date: class extends Date {
-      static now() {
-        return currentNow;
-      }
-    },
-    Blob: class Blob {
-      constructor(parts, options) {
-        this.parts = parts;
-        this.type = options?.type;
-      }
+      static now() { return currentNow; }
     },
   };
-
   context.window = context;
+  if (overrides.storageUnavailable) {
+    Object.defineProperty(context, 'sessionStorage', { get() { throw new Error('blocked'); } });
+  }
 
   const script = fs.readFileSync(path.join(__dirname, 'analytics.js'), 'utf8');
   vm.runInNewContext(script, context, { filename: 'analytics.js' });
@@ -70,30 +47,86 @@ function runAnalyticsScript(overrides = {}) {
   return {
     calls,
     listeners,
-    sessionStorage,
-    setNow(value) {
-      currentNow = value;
+    storage,
+    setNow(value) { currentNow = value; },
+    visibility(value) {
+      context.document.visibilityState = value;
+      listeners.visibilitychange();
     },
   };
 }
 
-test('analytics starts the session before sending the first pageview and preserves duration', async () => {
-  const env = runAnalyticsScript({ now: 1000 });
+test('counts each page visit in the same tab and only measures foreground duration', () => {
+  const first = runAnalyticsScript();
+  first.listeners.DOMContentLoaded();
+  const session = first.calls[0].payload.session_id;
+  assert.deepEqual(first.calls.map(({ payload }) => payload.type), ['session_start', 'pageview']);
+  first.setNow(5000);
+  first.visibility('hidden');
+  first.listeners.pagehide();
+  assert.equal(first.calls.length, 3);
+  assert.equal(first.calls[2].payload.duration_ms, 4000);
 
-  assert.equal(typeof env.listeners.DOMContentLoaded, 'function');
-  await env.listeners.DOMContentLoaded();
+  const second = runAnalyticsScript({ storage: first.storage, now: 8000, pathname: '/eventos' });
+  second.listeners.DOMContentLoaded();
+  assert.deepEqual(second.calls.map(({ payload }) => payload.type), ['heartbeat', 'pageview']);
+  assert.equal(second.calls[0].payload.session_id, session);
+  assert.equal(second.calls[1].payload.sequence, 5);
 
-  assert.equal(env.sessionStorage.getItem('cricidev.session.started'), '1000');
-  assert.equal(env.sessionStorage.getItem('cricidev.session.active'), '1');
-  assert.equal(env.calls.length, 2);
-  assert.equal(env.calls[0].payload.type, 'session_start');
-  assert.equal(env.calls[1].payload.type, 'pageview');
+  second.setNow(10_000);
+  second.visibility('hidden');
+  second.setNow(20_000);
+  second.visibility('visible');
+  second.setNow(21_000);
+  second.listeners.pagehide();
+  assert.deepEqual(second.calls.slice(2).map(({ payload }) => payload.type), ['session_end', 'heartbeat', 'session_end']);
+  assert.equal(second.calls.at(-1).payload.duration_ms, 7000);
 
-  env.setNow(5000);
-  assert.equal(typeof env.listeners.pagehide, 'function');
-  env.listeners.pagehide();
+  first.setNow(21_500);
+  first.visibility('visible');
+  first.listeners.pageshow({ persisted: true });
+  assert.equal(first.calls.at(-1).payload.session_id, session);
+  assert.equal(first.calls.at(-1).payload.sequence, 10);
+  assert.equal(first.calls.at(-1).payload.type, 'pageview');
+});
 
+test('minimizes page and click data and sends no referrer or cookies', () => {
+  const env = runAnalyticsScript({ pathname: '/eventos/private-test-slug' });
+  env.listeners.DOMContentLoaded();
+  env.listeners.click({ target: { closest: () => ({
+    hostname: 'chat.whatsapp.com',
+    textContent: 'private test text',
+    getAttribute: () => 'cta_join_hero',
+  }) } });
+  const click = env.calls.at(-1);
+  assert.equal(click.payload.type, 'click');
+  assert.equal(click.payload.target, 'whatsapp');
+  assert.equal(click.payload.path, '/eventos/:evento');
+  assert.equal(click.request.referrerPolicy, 'no-referrer');
+  assert.equal(click.request.credentials, 'omit');
+  assert.doesNotMatch(JSON.stringify(env.calls.map(({ payload }) => payload)), /secret|private|referrer"|label"/);
+});
+
+test('ignores private forms and privacy signals', () => {
+  for (const options of [
+    { pathname: '/admin/solicitacoes/123' }, { pathname: '/conduta/denunciar' },
+    { pathname: '/eventos/palestrar' }, { pathname: '/galeria/enviar' },
+    { navigator: { doNotTrack: '1' } }, { navigator: { globalPrivacyControl: true } },
+  ]) {
+    const env = runAnalyticsScript(options);
+    assert.equal(env.listeners.DOMContentLoaded, undefined);
+    assert.equal(env.calls.length, 0);
+  }
+});
+
+test('recovers from unavailable storage and retries a transient error with the same event ID', async () => {
+  const env = runAnalyticsScript({ storageUnavailable: true, responses: [{ ok: false, status: 503 }] });
+  env.listeners.DOMContentLoaded();
+  await new Promise(setImmediate);
   assert.equal(env.calls.length, 3);
-  assert.equal(env.calls[2].payload.type, 'session_end');
-  assert.equal(env.calls[2].payload.duration_ms, 4000);
+  assert.equal(env.calls[0].payload.id, env.calls[2].payload.id);
+  env.visibility('hidden');
+  env.setNow(31 * 60 * 1000);
+  env.visibility('visible');
+  assert.notEqual(env.calls.at(-1).payload.session_id, env.calls[0].payload.session_id);
 });
