@@ -10,7 +10,7 @@ import (
 	"strings"
 	"testing"
 
-	"cricidev/site/internal/analytics"
+	migrations "cricidev/site/db"
 	"cricidev/site/internal/media"
 	"cricidev/site/internal/server"
 )
@@ -113,13 +113,15 @@ func TestStateUpgradeKeepsLegacyEvents(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if err := analytics.NewStore(legacy).Migrate(ctx); err != nil {
+	// The analytics schema matches the legacy main branch at 6dcb3f5.
+	if err := migrations.ApplyLegacy(ctx, legacy); err != nil {
 		t.Fatal(err)
 	}
 	if _, err := legacy.ExecContext(ctx, `INSERT INTO sessions(id,path,started_at,last_seen_at) VALUES
- ('legacy','/','2026-12-01T12:00:00Z','2026-12-01T12:00:01Z');
- INSERT INTO events(id,type,session_id,path,created_at) VALUES
- ('legacy-view','pageview','legacy','/','2026-12-01T12:00:01Z');`); err != nil {
+		('legacy','/','2026-12-01T12:00:00Z','2026-12-01T12:00:01Z');
+		INSERT INTO events(id,type,session_id,path,target,created_at) VALUES
+		('legacy-view','pageview','legacy','/',NULL,'2026-12-01T12:00:01Z'),
+		('legacy-click','click','legacy','/','whatsapp','2026-12-01T12:00:02Z');`); err != nil {
 		t.Fatal(err)
 	}
 	if err := legacy.Close(); err != nil {
@@ -130,14 +132,50 @@ func TestStateUpgradeKeepsLegacyEvents(t *testing.T) {
 		if err != nil {
 			t.Fatal(err)
 		}
-		var events, categories int
+		var events, categories, references int
 		err = db.QueryRowContext(ctx, `SELECT
- (SELECT count(*) FROM events WHERE id = 'legacy-view'),
- (SELECT count(*) FROM content_documents WHERE kind = 'category' AND public_revision_id IS NOT NULL)`).Scan(&events, &categories)
+			(SELECT count(*) FROM events JOIN sessions ON sessions.id = events.session_id WHERE sessions.id = 'legacy'),
+			(SELECT count(*) FROM content_documents WHERE kind = 'category' AND public_revision_id IS NOT NULL),
+			(SELECT count(*) FROM pragma_foreign_key_check)`).Scan(&events, &categories, &references)
 		_ = db.Close()
-		if err != nil || events != 1 || categories != 6 {
-			t.Fatalf("upgrade repetível: %d evento legado, %d categorias, %v", events, categories, err)
+		if err != nil || events != 2 || categories != 6 || references != 0 {
+			t.Fatalf("upgrade repetível: %d eventos legados, %d categorias, %d referências quebradas, %v", events, categories, references, err)
 		}
+	}
+}
+
+func TestFailedMigrationCanRetryWithoutDroppingLegacyData(t *testing.T) {
+	ctx := t.Context()
+	path := filepath.Join(t.TempDir(), "legacy.db")
+	conn, err := sql.Open("sqlite", path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { _ = conn.Close() })
+	if err := migrations.ApplyLegacy(ctx, conn); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := conn.ExecContext(ctx, `INSERT INTO sessions(id,path,started_at,last_seen_at) VALUES ('legacy','/','2026-12-05T03:00:00Z','2026-12-05T03:00:00Z');
+		CREATE INDEX idx_events_created_julian ON events (created_at);`); err != nil {
+		t.Fatal(err)
+	}
+	if err := migrations.Apply(ctx, conn); err == nil || !strings.Contains(err.Error(), "008_analytics_sequence") {
+		t.Fatalf("esperava rollback da migração 008, recebi %v", err)
+	}
+	var applied, sequence int
+	if err := conn.QueryRowContext(ctx, `SELECT
+		(SELECT count(*) FROM schema_migrations WHERE version=8),
+		(SELECT count(*) FROM pragma_table_info('sessions') WHERE name='sequence')`).Scan(&applied, &sequence); err != nil || applied != 0 || sequence != 0 {
+		t.Fatalf("migração parcial: aplicado=%d coluna=%d erro=%v", applied, sequence, err)
+	}
+	if _, err := conn.ExecContext(ctx, `DROP INDEX idx_events_created_julian`); err != nil {
+		t.Fatal(err)
+	}
+	if err := migrations.Apply(ctx, conn); err != nil {
+		t.Fatal(err)
+	}
+	if err := conn.QueryRowContext(ctx, `SELECT sequence FROM sessions WHERE id = 'legacy'`).Scan(&sequence); err != nil || sequence != 0 {
+		t.Fatalf("sessão legada após reexecução: sequência %d, erro %v", sequence, err)
 	}
 }
 

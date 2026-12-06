@@ -70,6 +70,9 @@ func (s *Store) update(ctx context.Context, kind string, id, expected, actor int
 		if err != nil {
 			return err
 		}
+		if d.State == "removed" {
+			return fieldError("Esta revisão foi removida definitivamente.")
+		}
 		d.State = Draft
 		if err := s.validate(ctx, tx, &d, true); err != nil {
 			return err
@@ -77,6 +80,9 @@ func (s *Store) update(ctx context.Context, kind string, id, expected, actor int
 		restoredFrom = d.Revision
 	default:
 		return fieldError("Ação desconhecida.")
+	}
+	if err := checkRemovedReferences(ctx, tx, d); err != nil {
+		return err
 	}
 	if input.EventMaterialOnly {
 		if err := checkMaterialScope(ctx, tx, d, input.Action); err != nil {

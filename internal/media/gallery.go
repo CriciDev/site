@@ -131,72 +131,77 @@ func (i galleryItem) Date() string {
 	return value.Format("02/01/2006")
 }
 
-func (s *Service) listMedia(ctx context.Context, store *content.Store, filter galleryFilter) ([]galleryItem, []string, error) {
-	docs, err := store.ListPublic(ctx, "media")
-	if err != nil {
-		return nil, nil, err
-	}
-	assets, err := s.approvedPhotos(ctx)
-	if err != nil {
-		return nil, nil, err
-	}
-	years := make(map[string]bool)
-	var items []galleryItem
-	for _, doc := range docs {
-		if !flag(doc.Fields["publication"]) || !validDate(doc.Fields["date"]) {
-			continue
-		}
-		item := galleryItem{Content: doc}
-		switch doc.Fields["kind"] {
-		case "photo":
-			a, ok := assets[doc.Fields["asset"]]
-			if !ok {
-				continue
-			}
-			item.Download = flag(doc.Fields["download"]) && a.download
-			item.Thumbnail = Photo{mediaURL(doc.Slug) + "/miniatura", a.thumbnailWidth, a.thumbnailHeight, item.Download}
-		case "video":
-			if !validVideo(doc.Fields["url"]) {
-				continue
-			}
-		default:
-			continue
-		}
-		years[doc.Fields["date"][:4]] = true
-		if filter.matches(doc) {
-			items = append(items, item)
-		}
-	}
-	slices.SortFunc(items, func(a, b galleryItem) int {
-		if cmp := strings.Compare(b.Content.Fields["date"], a.Content.Fields["date"]); cmp != 0 {
-			return cmp
-		}
-		return strings.Compare(a.Content.Slug, b.Content.Slug)
-	})
-	yearOptions := make([]string, 0, len(years))
-	for year := range years {
-		yearOptions = append(yearOptions, year)
-	}
-	slices.Sort(yearOptions)
-	slices.Reverse(yearOptions)
-	return items, yearOptions, nil
+const mediaDate = `json_extract(r.fields_json, '$.date')`
+const mediaKind = `json_extract(r.fields_json, '$.kind')`
+const publicGallery = ` FROM content_documents d
+	JOIN content_revisions r ON r.id = d.public_revision_id
+	LEFT JOIN media_assets a ON a.id = json_extract(r.fields_json, '$.asset')
+		AND a.kind = 'photo' AND a.publication = 1 AND a.approved_at IS NOT NULL AND a.revoked_at IS NULL
+	WHERE d.kind = 'media' AND d.removed_at IS NULL AND r.state = 'published'
+		AND json_extract(r.fields_json, '$.publication') = 'true' AND ` + mediaDate + ` >= '1900-01-01'
+		AND (` + mediaKind + ` = 'video' OR (` + mediaKind + ` = 'photo' AND a.id IS NOT NULL))`
+const galleryFilters = `
+	AND (:year = '' OR substr(` + mediaDate + `, 1, 4) = :year)
+	AND (:event = '' OR json_extract(r.fields_json, '$.event') = :event)
+	AND (:kind = '' OR ` + mediaKind + ` = :kind)`
+
+func (f galleryFilter) queryParams() []any {
+	return []any{sql.Named("year", f.Year), sql.Named("event", f.Event), sql.Named("kind", f.Kind)}
 }
 
-func (s *Service) approvedPhotos(ctx context.Context) (map[string]asset, error) {
-	rows, err := s.db.QueryContext(ctx, "SELECT "+assetColumns+" FROM media_assets WHERE kind='photo' AND publication=1 AND approved_at IS NOT NULL AND revoked_at IS NULL")
+func (s *Service) galleryItems(ctx context.Context, f galleryFilter) ([]galleryItem, error) {
+	args := append(f.queryParams(), sql.Named("offset", (f.Page-1)*pageSize), sql.Named("limit", pageSize+1))
+	rows, err := s.db.QueryContext(ctx, `
+		SELECT d.slug, r.title, `+mediaDate+`, coalesce(json_extract(r.fields_json, '$.alt'), ''),
+			coalesce(a.thumbnail_width, 0), coalesce(a.thumbnail_height, 0)`+publicGallery+galleryFilters+
+		` ORDER BY `+mediaDate+` DESC, d.slug LIMIT :limit OFFSET :offset`, args...)
 	if err != nil {
 		return nil, err
 	}
 	defer rows.Close()
-	assets := make(map[string]asset)
+	var items []galleryItem
 	for rows.Next() {
-		a, err := readAsset(rows)
-		if err != nil {
+		var item galleryItem
+		var date, alt string
+		if err := rows.Scan(&item.Content.Slug, &item.Content.Title, &date, &alt, &item.Thumbnail.Width, &item.Thumbnail.Height); err != nil {
 			return nil, err
 		}
-		assets[a.id] = a
+		item.Content.Fields = map[string]string{"date": date, "alt": alt}
+		if item.Thumbnail.Width != 0 {
+			item.Thumbnail.URL = mediaURL(item.Content.Slug) + "/miniatura"
+		}
+		items = append(items, item)
 	}
-	return assets, rows.Err()
+	return items, rows.Err()
+}
+
+func (s *Service) galleryYears(ctx context.Context) ([]string, error) {
+	rows, err := s.db.QueryContext(ctx, `SELECT DISTINCT substr(`+mediaDate+`, 1, 4) AS year`+publicGallery+` ORDER BY year DESC`)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var years []string
+	for rows.Next() {
+		var year string
+		if err := rows.Scan(&year); err != nil {
+			return nil, err
+		}
+		years = append(years, year)
+	}
+	return years, rows.Err()
+}
+
+func (s *Service) galleryNeighbours(ctx context.Context, f galleryFilter, doc content.Document) (previous, next string, err error) {
+	args := append(f.queryParams(), sql.Named("date", doc.Fields["date"]), sql.Named("slug", doc.Slug))
+	err = s.db.QueryRowContext(ctx, `WITH gallery AS (
+		SELECT d.slug, `+mediaDate+` AS date`+publicGallery+galleryFilters+`
+	) SELECT
+		coalesce((SELECT slug FROM gallery WHERE date > :date OR (date = :date AND slug < :slug)
+			ORDER BY date, slug DESC LIMIT 1), ''),
+		coalesce((SELECT slug FROM gallery WHERE date < :date OR (date = :date AND slug > :slug)
+			ORDER BY date DESC, slug LIMIT 1), '')`, args...).Scan(&previous, &next)
+	return previous, next, err
 }
 
 type galleryPage struct {
@@ -215,9 +220,14 @@ func (s *Service) gallery(store *content.Store, site *web.Site) http.HandlerFunc
 			site.Error(w, r, http.StatusBadRequest, err.Error())
 			return
 		}
-		items, years, err := s.listMedia(r.Context(), store, filter)
+		items, err := s.galleryItems(r.Context(), filter)
 		if err != nil {
 			site.Error(w, r, http.StatusServiceUnavailable, "A galeria está indisponível. Tente novamente mais tarde.")
+			return
+		}
+		years, err := s.galleryYears(r.Context())
+		if err != nil {
+			site.Error(w, r, http.StatusServiceUnavailable, "Não foi possível carregar os anos da galeria.")
 			return
 		}
 		events, err := publishedEvents(r.Context(), store)
@@ -233,7 +243,7 @@ func (s *Service) gallery(store *content.Store, site *web.Site) http.HandlerFunc
 					continue
 				}
 				data.EventTitle, data.EventCredit = event.Title, event.Fields["media_credit"]
-				bundle, total, err := s.bundleAssets(r.Context(), store, event.Slug)
+				bundle, total, err := s.bundleAssets(r.Context(), event.Slug)
 				if err != nil {
 					site.Error(w, r, http.StatusServiceUnavailable, "Não foi possível carregar os downloads do evento.")
 					return
@@ -249,19 +259,17 @@ func (s *Service) gallery(store *content.Store, site *web.Site) http.HandlerFunc
 				return
 			}
 		}
-		start := (filter.Page - 1) * pageSize
-		if start >= len(items) && filter.Page > 1 {
+		if len(items) == 0 && filter.Page > 1 {
 			site.Error(w, r, http.StatusNotFound, "Esta página da galeria não está disponível.")
 			return
 		}
-		end := min(start+pageSize, len(items))
-		data.Items = items[start:end]
+		data.Items = items[:min(pageSize, len(items))]
 		if filter.Page > 1 {
 			prev := filter
 			prev.Page--
 			data.Previous = "/galeria" + prev.query()
 		}
-		if end < len(items) {
+		if len(items) > pageSize {
 			next := filter
 			next.Page++
 			data.Next = "/galeria" + next.query()
@@ -338,6 +346,12 @@ func (s *Service) detail(store *content.Store, site *web.Site) http.HandlerFunc 
 				mediaError(w, r, site, err)
 				return
 			}
+			data.Item.Thumbnail, err = s.Photo(ctx, doc, true)
+			if err != nil {
+				mediaError(w, r, site, err)
+				return
+			}
+			data.Item.Download = data.Main.Download
 		}
 		if event := doc.Fields["event"]; event != "" {
 			e, err := store.Public(ctx, "event", event)
@@ -353,25 +367,18 @@ func (s *Service) detail(store *content.Store, site *web.Site) http.HandlerFunc 
 			}
 		}
 		data.List = "/galeria" + filter.query()
-		items, _, err := s.listMedia(ctx, store, filter)
+		previous, next, err := s.galleryNeighbours(ctx, filter, doc)
 		if err != nil {
 			mediaError(w, r, site, err)
 			return
 		}
 		detailFilter := filter
 		detailFilter.Page = 1
-		for i, item := range items {
-			if item.Content.ID != doc.ID {
-				continue
-			}
-			data.Item = item
-			if i > 0 {
-				data.Previous = mediaURL(items[i-1].Content.Slug) + detailFilter.detailQuery()
-			}
-			if i+1 < len(items) {
-				data.Next = mediaURL(items[i+1].Content.Slug) + detailFilter.detailQuery()
-			}
-			break
+		if previous != "" {
+			data.Previous = mediaURL(previous) + detailFilter.detailQuery()
+		}
+		if next != "" {
+			data.Next = mediaURL(next) + detailFilter.detailQuery()
 		}
 		site.Render(w, r, http.StatusOK, web.Meta{
 			Title: doc.Title, Description: doc.Fields["summary"], Image: data.Card,
@@ -467,34 +474,36 @@ type bundleItem struct {
 	asset asset
 }
 
-func (s *Service) bundleAssets(ctx context.Context, store *content.Store, slug string) ([]bundleItem, int, error) {
-	docs, err := store.ListPublic(ctx, "media")
+func (s *Service) bundleAssets(ctx context.Context, slug string) ([]bundleItem, int, error) {
+	rows, err := s.db.QueryContext(ctx, `SELECT d.slug, r.id,
+		coalesce(json_extract(r.fields_json, '$.credit'), ''), coalesce(json_extract(r.fields_json, '$.download'), ''),
+		a.id, a.backend, a.byte_size, a.download, count(*) OVER ()`+publicGallery+`
+		AND `+mediaKind+` = 'photo' AND json_extract(r.fields_json, '$.event') = ? ORDER BY r.id DESC`, slug)
 	if err != nil {
 		return nil, 0, err
 	}
-	approved, err := s.approvedPhotos(ctx)
-	if err != nil {
-		return nil, 0, err
-	}
+	defer rows.Close()
 	var selected []bundleItem
 	var size int64
 	total := 0
-	for _, doc := range docs {
-		if doc.Fields["event"] != slug || doc.Fields["kind"] != "photo" || !flag(doc.Fields["publication"]) {
+	for rows.Next() {
+		var doc content.Document
+		var a asset
+		var credit, download string
+		if err := rows.Scan(&doc.Slug, &doc.Revision, &credit, &download, &a.id, &a.backend, &a.bytes, &a.download, &total); err != nil {
+			return nil, 0, err
+		}
+		if !flag(download) || !a.download || size+a.bytes > zipMaxBytes {
 			continue
 		}
-		a, ok := approved[doc.Fields["asset"]]
-		if !ok {
-			continue
-		}
-		total++
-		if !flag(doc.Fields["download"]) || !a.download || len(selected) >= zipMaxPhotos || size+a.bytes > zipMaxBytes {
-			continue
-		}
+		doc.Fields = map[string]string{"credit": credit}
 		size += a.bytes
 		selected = append(selected, bundleItem{doc, a})
+		if len(selected) == zipMaxPhotos {
+			break
+		}
 	}
-	return selected, total, nil
+	return selected, total, rows.Err()
 }
 
 func (s *Service) downloadBundle(store *content.Store, site *web.Site) http.HandlerFunc {
@@ -506,7 +515,7 @@ func (s *Service) downloadBundle(store *content.Store, site *web.Site) http.Hand
 			mediaError(w, r, site, err)
 			return
 		}
-		items, total, err := s.bundleAssets(ctx, store, event.Slug)
+		items, total, err := s.bundleAssets(ctx, event.Slug)
 		if err != nil || len(items) == 0 {
 			if err == nil {
 				err = sql.ErrNoRows

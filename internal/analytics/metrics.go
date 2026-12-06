@@ -86,8 +86,18 @@ func (s *Store) Purge(ctx context.Context, before time.Time) (int64, error) {
 	}
 	defer tx.Rollback()
 
+	count, err := PurgeBefore(ctx, tx, before)
+	if err != nil {
+		return 0, err
+	}
+	return count, tx.Commit()
+}
+
+// PurgeBefore deletes expired analytics in the caller's retention transaction.
+func PurgeBefore(ctx context.Context, tx *sql.Tx, before time.Time) (int64, error) {
 	cutoff := before.UTC().Format(time.RFC3339Nano)
-	result, err := tx.ExecContext(ctx, `DELETE FROM events WHERE julianday(created_at) < julianday(?)`, cutoff)
+	result, err := tx.ExecContext(ctx, `DELETE FROM events
+		WHERE julianday(created_at) < julianday(?) OR julianday(created_at) IS NULL`, cutoff)
 	if err != nil {
 		return 0, err
 	}
@@ -96,11 +106,8 @@ func (s *Store) Purge(ctx context.Context, before time.Time) (int64, error) {
 		return 0, err
 	}
 	if _, err := tx.ExecContext(ctx, `
-		DELETE FROM sessions WHERE julianday(last_seen_at) < julianday(?)
+		DELETE FROM sessions WHERE (julianday(last_seen_at) < julianday(?) OR julianday(last_seen_at) IS NULL)
 		AND NOT EXISTS (SELECT 1 FROM events WHERE session_id = sessions.id)`, cutoff); err != nil {
-		return 0, err
-	}
-	if err := tx.Commit(); err != nil {
 		return 0, err
 	}
 	return count, nil

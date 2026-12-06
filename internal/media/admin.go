@@ -8,6 +8,7 @@ import (
 	"net/http"
 	"strconv"
 	"strings"
+	"time"
 
 	"cricidev/site/internal/auth"
 	"cricidev/site/internal/content"
@@ -332,6 +333,14 @@ func (s *Service) previewFile(site *web.Site, inbox *requests.Store) http.Handle
 			return
 		}
 		defer body.Close()
+		latest, err := s.adminFile(ctx, inbox, auth.Current(r), a.id)
+		if err != nil || latest.backend != a.backend {
+			if err == nil {
+				err = sql.ErrNoRows
+			}
+			mediaError(w, r, site, err)
+			return
+		}
 		objectHeaders(w, mimeType, disposition, a.id+ext, obj.Bytes)
 		_ = copyExact(ctx, w, body, obj.Bytes)
 	}
@@ -352,7 +361,7 @@ func (s *Service) revokeFile(site *web.Site, inbox *requests.Store) http.Handler
 			site.Error(w, r, http.StatusBadRequest, "Confirme a revogação para remover o arquivo.")
 			return
 		}
-		if _, err := s.db.ExecContext(ctx, "UPDATE media_assets SET revoked_at=unixepoch(), revoked_by=? WHERE id=? AND revoked_at IS NULL", user.ID, a.id); err != nil {
+		if err := s.revokeAsset(ctx, a.id, user.ID); err != nil {
 			mediaError(w, r, site, err)
 			return
 		}
@@ -361,6 +370,55 @@ func (s *Service) revokeFile(site *web.Site, inbox *requests.Store) http.Handler
 		}
 		http.Redirect(w, r, "/admin/midia?revogado=1", http.StatusSeeOther)
 	}
+}
+
+func (s *Service) revokeAsset(ctx context.Context, id string, actor int64) error {
+	tx, err := s.db.BeginTx(ctx, nil)
+	if err != nil {
+		return err
+	}
+	defer tx.Rollback()
+	var role string
+	if err := tx.QueryRowContext(ctx, `SELECT role FROM admins WHERE github_id=? AND active=1`, actor).Scan(&role); err != nil {
+		return err
+	}
+	if !canModerate(auth.User{Role: role}) {
+		return sql.ErrNoRows
+	}
+	a, err := lookupAsset(ctx, tx, id)
+	if err != nil {
+		return err
+	}
+	if a.revokedAt.Valid {
+		return sql.ErrNoRows
+	}
+	now := time.Now()
+	rows, err := tx.QueryContext(ctx, `UPDATE media_assets SET revoked_at=?, revoked_by=?
+		WHERE revoked_at IS NULL AND (id=? OR (? AND sha256=? AND kind=?)) RETURNING id`,
+		now.Unix(), actor, id, a.approvedAt.Valid, a.sha256, a.kind)
+	if err != nil {
+		return err
+	}
+	var revoked []string
+	for rows.Next() {
+		var key string
+		if err := rows.Scan(&key); err != nil {
+			rows.Close()
+			return err
+		}
+		revoked = append(revoked, key)
+	}
+	err = rows.Err()
+	rows.Close()
+	if err != nil {
+		return err
+	}
+	for _, key := range revoked {
+		if err := content.ApplyAssetRevocation(ctx, tx, key, actor, now); err != nil {
+			return err
+		}
+	}
+	return tx.Commit()
 }
 
 func (s *Service) assetIndex(site *web.Site) http.HandlerFunc {

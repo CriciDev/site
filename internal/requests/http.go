@@ -78,6 +78,7 @@ func Register(mux *http.ServeMux, store *Store, editorial *content.Store, gate *
 		mux.HandleFunc("POST "+form.Route, h.public(form))
 	}
 	mux.HandleFunc("GET "+queuePath, gate.Require(h.queue))
+	mux.HandleFunc("POST "+queuePath, gate.Require(h.queue))
 	mux.HandleFunc("GET "+queuePath+"/nova", gate.Require(h.intake))
 	mux.HandleFunc("POST "+queuePath+"/nova", gate.Require(h.intake))
 	mux.HandleFunc("GET "+queuePath+"/{id}", gate.Require(h.detail))
@@ -198,13 +199,14 @@ func (h *handler) publicForm(w http.ResponseWriter, r *http.Request, status int,
 }
 
 type queueView struct {
-	User           auth.User
-	Requests       []Request
-	Kinds          []option
-	Assignees      []assignee
-	Filter         filter
-	Previous, Next string
-	IntakeSuccess  bool
+	User                        auth.User
+	Requests                    []Request
+	Kinds                       []option
+	Assignees                   []assignee
+	Filter                      filter
+	CSRF                        string
+	Previous, Next              int
+	IntakeSuccess, EraseSuccess bool
 }
 
 func requestLink(path string, id int64) string {
@@ -229,12 +231,17 @@ func numericID(value string) (int64, error) {
 func (h *handler) queue(w http.ResponseWriter, r *http.Request) {
 	user := auth.Current(r)
 	query := r.URL.Query()
+	view := queueView{User: user, Kinds: visibleKinds(user), CSRF: auth.CSRF(r),
+		IntakeSuccess: query.Get("recebida") == "1", EraseSuccess: query.Get("removida") == "1"}
+	if r.Method == http.MethodPost {
+		query = r.PostForm
+	}
 	filters := filter{
 		Kind: query.Get("tipo"), Status: query.Get("situacao"), Priority: query.Get("prioridade"),
 		Date: query.Get("data"), Assignment: query.Get("responsavel"), Page: 1,
 		Unread: query.Get("notificacoes") == "1", Pending: query.Get("pendentes") == "1",
+		Search: strings.TrimSpace(r.PostForm.Get("busca")),
 	}
-	view := queueView{User: user, Kinds: visibleKinds(user), IntakeSuccess: query.Get("recebida") == "1"}
 	if filterValue := query.Get("pagina"); filterValue != "" {
 		page, err := strconv.Atoi(filterValue)
 		if err != nil || page < 1 || page > 1000 {
@@ -259,13 +266,11 @@ func (h *handler) queue(w http.ResponseWriter, r *http.Request) {
 		h.site.Error(w, r, http.StatusServiceUnavailable, "Não foi possível consultar os responsáveis agora.")
 		return
 	}
-	if next {
-		query.Set("pagina", strconv.Itoa(filters.Page+1))
-		view.Next = queuePath + "?" + query.Encode()
+	if next && filters.Page < 1000 {
+		view.Next = filters.Page + 1
 	}
 	if filters.Page > 1 {
-		query.Set("pagina", strconv.Itoa(filters.Page-1))
-		view.Previous = queuePath + "?" + query.Encode()
+		view.Previous = filters.Page - 1
 	}
 	h.site.Render(w, r, http.StatusOK, web.Meta{Title: "Central de solicitações", Admin: true, NoIndex: true}, queuePage(view))
 }
@@ -283,7 +288,8 @@ func visibleKinds(user auth.User) []option {
 func validFilter(filter filter, allowedKinds []option) bool {
 	if (filter.Kind != "" && label(allowedKinds, filter.Kind) == "") ||
 		(filter.Status != "" && label(statuses, filter.Status) == "") ||
-		(filter.Priority != "" && label(priorities, filter.Priority) == "") {
+		(filter.Priority != "" && label(priorities, filter.Priority) == "") ||
+		!validText(filter.Search, 120) {
 		return false
 	}
 	if filter.Date != "" {
@@ -339,6 +345,7 @@ type detailView struct {
 	History                      []entry
 	HistoryPrevious, HistoryNext string
 	CSRF, Message                string
+	EraseAllowed                 bool
 }
 
 func (h *handler) detail(w http.ResponseWriter, r *http.Request) {
@@ -358,7 +365,8 @@ func (h *handler) renderDetail(w http.ResponseWriter, r *http.Request, id int64,
 		h.site.Error(w, r, http.StatusServiceUnavailable, "Não foi possível consultar a solicitação agora.")
 		return
 	}
-	view := detailView{User: user, Request: request, CSRF: auth.CSRF(r), Message: message}
+	view := detailView{User: user, Request: request, CSRF: auth.CSRF(r), Message: message,
+		EraseAllowed: canEraseRequest(user, request, time.Now())}
 	if CanModerate(user, request.Type) {
 		page := 1
 		if value := r.URL.Query().Get("historico"); value != "" {
@@ -433,6 +441,11 @@ func (h *handler) action(w http.ResponseWriter, r *http.Request) {
 			return setHold(ctx, tx, actor, request, days, r.PostForm.Get("reason"))
 		case "release":
 			return setHold(ctx, tx, actor, request, 0, "")
+		case "erase":
+			if r.PostForm.Get("confirm") != "yes" {
+				return invalid("Confirme a exclusão definitiva da solicitação.")
+			}
+			return eraseRequest(ctx, tx, actor, request, time.Now())
 		case "link":
 			existing, err := numericID(r.PostForm.Get("existing"))
 			if err != nil {
@@ -445,6 +458,10 @@ func (h *handler) action(w http.ResponseWriter, r *http.Request) {
 	})
 	if err != nil {
 		h.actionError(w, r, id, err)
+		return
+	}
+	if task == "erase" {
+		http.Redirect(w, r, queuePath+"?removida=1", http.StatusSeeOther)
 		return
 	}
 	allowed, err := h.store.RecipientAllowed(ctx, id, user.ID)
@@ -478,7 +495,8 @@ func (h *handler) retention(w http.ResponseWriter, r *http.Request) {
 	success := r.URL.Query().Get("salvo") == "1"
 	if r.Method == http.MethodPost {
 		days, _ := strconv.Atoi(r.PostForm.Get("days"))
-		err := h.store.setRetention(r.Context(), user, r.PostForm.Get("category"), days)
+		previousDays, _ := strconv.Atoi(r.PostForm.Get("previous_days"))
+		err := h.store.setRetention(r.Context(), user, r.PostForm.Get("category"), previousDays, days)
 		switch {
 		case err == nil:
 			http.Redirect(w, r, retentionPath+"?salvo=1", http.StatusSeeOther)
@@ -486,6 +504,8 @@ func (h *handler) retention(w http.ResponseWriter, r *http.Request) {
 		case errors.Is(err, ErrDenied):
 			h.site.Error(w, r, http.StatusForbidden, "Você não tem permissão para configurar a retenção.")
 			return
+		case errors.Is(err, ErrStale):
+			status, message = http.StatusConflict, "Outra pessoa alterou este prazo. Confira o valor atual antes de salvar."
 		case actionStatus(err) == http.StatusUnprocessableEntity:
 			status, message = http.StatusUnprocessableEntity, err.Error()
 		default:

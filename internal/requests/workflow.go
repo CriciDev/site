@@ -143,7 +143,7 @@ func setHold(ctx context.Context, tx *sql.Tx, actor auth.User, request Request, 
 		until, reason, request.ID); err != nil {
 		return err
 	}
-	return writeHistory(ctx, tx, request.ID, actor.ID, action, reason)
+	return writeHistory(ctx, tx, request.ID, actor.ID, action, "")
 }
 
 func linkContent(ctx context.Context, tx *sql.Tx, actor auth.User, request Request, editorial *content.Store,

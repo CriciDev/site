@@ -192,12 +192,43 @@ func TestApprovedTalkCanCreateOnePrivateDraft(t *testing.T) {
 	}
 }
 
+func TestRestrictedAssignmentReturnsToEligibleTriageAfterAccessRevocation(t *testing.T) {
+	store, ctx := fixture(t)
+	id := submit(t, store, ctx, Conduct)
+	if _, err := store.db.ExecContext(ctx, `INSERT INTO admins(github_id, login, role, active, restricted)
+		VALUES (6, 'alternate', 'admin', 1, 1)`); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := store.db.ExecContext(ctx, `UPDATE admin_requests SET assignee_id = 4 WHERE id = ?`, id); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := store.db.ExecContext(ctx, `INSERT INTO request_conflicts(request_id, github_id) VALUES (?, 5)`, id); err != nil {
+		t.Fatal(err)
+	}
+	alternate := auth.User{ID: 6, Role: auth.Admin, Restricted: true}
+	if _, err := store.Get(ctx, alternate, id); !errors.Is(err, sql.ErrNoRows) {
+		t.Fatalf("alternate saw another administrator's assigned report: %v", err)
+	}
+	if _, err := store.db.ExecContext(ctx, `UPDATE admins SET restricted = 0 WHERE github_id = 4`); err != nil {
+		t.Fatal(err)
+	}
+	for _, actor := range []int64{4, 5} {
+		if _, err := store.Get(ctx, auth.User{ID: actor}, id); !errors.Is(err, sql.ErrNoRows) {
+			t.Fatalf("user %d accessed restricted report after reassignment: %v", actor, err)
+		}
+	}
+	request := requestFor(t, store, ctx, alternate, id)
+	if request.AssigneeID != 0 || request.Version != 2 {
+		t.Fatalf("request not returned to triage: assignee=%d version=%d", request.AssigneeID, request.Version)
+	}
+}
+
 func TestRetentionCascadesAndHonorsHold(t *testing.T) {
 	store, ctx := fixture(t)
 	due, held, pending := submit(t, store, ctx, Event), submit(t, store, ctx, Event), submit(t, store, ctx, Talk)
 	admin := auth.User{ID: 1, Role: auth.Admin}
 	now := time.Now()
-	if err := store.setRetention(ctx, admin, Event, 30); err != nil {
+	if err := store.setRetention(ctx, admin, Event, 180, 30); err != nil {
 		t.Fatal(err)
 	}
 	if _, err := store.db.ExecContext(ctx, `UPDATE admin_requests SET status='closed', closed_at = ? WHERE id IN (?, ?)`,

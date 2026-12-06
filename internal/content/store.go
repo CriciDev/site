@@ -163,6 +163,9 @@ func (s *Store) createDraft(ctx context.Context, tx *sql.Tx, d Document, actor i
 	if err := s.validate(ctx, tx, &d, false); err != nil {
 		return d, err
 	}
+	if err := checkRemovedReferences(ctx, tx, d); err != nil {
+		return d, err
+	}
 	err := insertDocument(ctx, tx, &d)
 	if errors.Is(err, sql.ErrNoRows) && !explicitSlug {
 		d.Slug = strings.TrimRight(d.Slug[:min(len(d.Slug), 85)], "-") + "-" + strings.ToLower(rand.Text())

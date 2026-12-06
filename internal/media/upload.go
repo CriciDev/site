@@ -27,6 +27,8 @@ import (
 
 const submissionOverhead = 256 << 10
 
+var errErasedAsset = errors.New("Um dos arquivos não pode ser aceito.")
+
 type uploadInput struct {
 	Kind, Name, Contact, Title, Details, Date, Event, Credit, License, Alt, Summary, URL string
 	Publication, Download, Card                                                          bool
@@ -121,6 +123,10 @@ func (s *Service) uploadPost(site *web.Site, gate *auth.Service, store *content.
 		defer cancel()
 		id, err := s.recordUpload(ctx, inbox, input, files, origin)
 		if err != nil {
+			if errors.Is(err, errErasedAsset) {
+				s.renderUpload(w, r, site, store, admin, limits, input, http.StatusUnprocessableEntity, errErasedAsset.Error())
+				return
+			}
 			log.Print("falha ao persistir envio de mídia")
 			s.renderUpload(w, r, site, store, admin, limits, input, http.StatusServiceUnavailable, "Não foi possível guardar o envio. Selecione os arquivos e tente novamente.")
 			return
@@ -324,7 +330,7 @@ func (s *Service) recordUpload(ctx context.Context, inbox *requests.Store, in up
 		timeout, cancel := context.WithTimeout(context.Background(), 10*time.Second)
 		defer cancel()
 		for _, id := range ids {
-			_, _ = s.db.ExecContext(timeout, "UPDATE media_assets SET revoked_at=unixepoch() WHERE id=? AND request_id IS NULL", id)
+			_, _ = s.db.ExecContext(timeout, "UPDATE media_assets SET revoked_at=unixepoch() WHERE id=? AND request_id IS NULL AND revoked_at IS NULL", id)
 		}
 		if _, err := s.cleanupAssets(timeout); err != nil {
 			log.Print("limpeza de envio interrompido pendente")
@@ -359,8 +365,14 @@ func (s *Service) recordUpload(ctx context.Context, inbox *requests.Store, in up
 		return 0, err
 	}
 	for _, key := range ids {
-		if _, err := tx.ExecContext(ctx, "UPDATE media_assets SET request_id=? WHERE id=?", id, key); err != nil {
+		res, err := tx.ExecContext(ctx, "UPDATE media_assets SET request_id=? WHERE id=? AND revoked_at IS NULL", id, key)
+		if err != nil {
 			return 0, err
+		}
+		if n, err := res.RowsAffected(); err != nil {
+			return 0, err
+		} else if n != 1 {
+			return 0, errErasedAsset
 		}
 	}
 	if err := tx.Commit(); err != nil {
@@ -385,11 +397,18 @@ func (s *Service) stageUpload(ctx context.Context, files []preparedFile) ([]stri
 	var ids []string
 	for _, file := range files {
 		a := file.asset
-		_, err := tx.ExecContext(ctx, `INSERT INTO media_assets(id,backend,kind,byte_size,sha256,width,height,thumbnail_bytes,thumbnail_sha256,
-			thumbnail_width,thumbnail_height,publication,download,card,created_at) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,unixepoch())`,
-			a.id, a.backend, a.kind, a.bytes, a.sha256, a.width, a.height, a.thumbnailBytes, a.thumbnailSHA256, a.thumbnailWidth, a.thumbnailHeight, a.publication, a.download, a.card)
+		res, err := tx.ExecContext(ctx, `INSERT INTO media_assets(id,backend,kind,byte_size,sha256,width,height,thumbnail_bytes,thumbnail_sha256,
+			thumbnail_width,thumbnail_height,publication,download,card,created_at)
+			SELECT ?,?,?,?,?,?,?,?,?,?,?,?,?,?,unixepoch()
+			WHERE NOT EXISTS (SELECT 1 FROM media_erasure_fingerprints WHERE sha256=?)`,
+			a.id, a.backend, a.kind, a.bytes, a.sha256, a.width, a.height, a.thumbnailBytes, a.thumbnailSHA256, a.thumbnailWidth, a.thumbnailHeight, a.publication, a.download, a.card, a.sha256)
 		if err != nil {
 			return nil, err
+		}
+		if n, err := res.RowsAffected(); err != nil {
+			return nil, err
+		} else if n != 1 {
+			return nil, errErasedAsset
 		}
 		ids = append(ids, a.id)
 	}

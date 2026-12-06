@@ -37,7 +37,7 @@ const requestColumns = `SELECT q.id, q.type, q.origin,
 	CASE WHEN me.role = 'editor' THEN '' ELSE q.extra END,
 	q.status, q.priority, COALESCE(q.assignee_id, 0), COALESCE(d.id, 0), COALESCE(d.kind, ''),
 	q.created_at, q.updated_at, COALESCE(q.hold_until, 0),
-	CASE WHEN me.role = 'editor' THEN '' ELSE q.hold_reason END,
+	CASE WHEN me.role = 'admin' AND q.hold_until > unixepoch() THEN q.hold_reason ELSE '' END,
 	q.version, (n.request_id IS NOT NULL AND n.read_at IS NULL)`
 
 const requestScope = ` FROM admin_requests q
@@ -109,13 +109,14 @@ func (s *Store) SubmitTx(ctx context.Context, tx *sql.Tx, submission Submission)
 }
 
 func notify(ctx context.Context, tx *sql.Tx, id int64) error {
-	recipients := `SELECT q.id, me.github_id FROM admin_requests q
+	recipients := ` FROM admin_requests q
 		JOIN admins me ON me.active = 1 WHERE q.id = ? AND ` + canSee
-	if _, err := tx.ExecContext(ctx, `INSERT OR IGNORE INTO request_notifications(request_id, recipient_id) `+recipients, id); err != nil {
+	if _, err := tx.ExecContext(ctx, `INSERT OR IGNORE INTO request_notifications(request_id, recipient_id)
+		SELECT q.id, me.github_id`+recipients, id); err != nil {
 		return err
 	}
-	_, err := tx.ExecContext(ctx, `INSERT OR IGNORE INTO email_outbox(request_id, recipient_id) `+
-		recipients+` AND me.notification_email <> ''`, id)
+	_, err := tx.ExecContext(ctx, `INSERT OR IGNORE INTO email_outbox(request_id, recipient_id, queued_at)
+		SELECT q.id, me.github_id, unixepoch()`+recipients+` AND me.notification_email <> ''`, id)
 	return err
 }
 
@@ -171,6 +172,7 @@ func get(ctx context.Context, q queryer, userID, id int64) (Request, error) {
 
 type filter struct {
 	Kind, Status, Priority, Date, Assignment string
+	Search                                   string
 	Unread, Pending                          bool
 	Page                                     int
 }
@@ -211,6 +213,11 @@ func (s *Store) list(ctx context.Context, user auth.User, filters filter) ([]Req
 	}
 	if filters.Pending {
 		query += " AND q.status NOT IN ('closed', 'rejected')"
+	}
+	if filters.Search != "" {
+		// shortcut: SQLite folds ASCII only, add Unicode folding if accented case becomes a search barrier.
+		query += ` AND (CAST(q.id AS TEXT) = ? OR (me.role <> 'editor' AND instr(lower(q.title), lower(?)) > 0))`
+		args = append(args, filters.Search, filters.Search)
 	}
 	query += ` ORDER BY CASE q.priority WHEN 'urgent' THEN 0 WHEN 'high' THEN 1 WHEN 'normal' THEN 2 ELSE 3 END,
 		q.created_at DESC, q.id DESC LIMIT ? OFFSET ?`

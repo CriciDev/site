@@ -15,6 +15,8 @@ import (
 	"strings"
 	"sync"
 	"time"
+
+	"cricidev/site/internal/content"
 )
 
 const (
@@ -81,6 +83,9 @@ func New(ctx context.Context, db *sql.DB, cfg Config) (*Service, error) {
 	}
 	if db != nil {
 		if err := svc.validateBindings(ctx, db); err != nil {
+			return nil, err
+		}
+		if err := svc.repairErasedRevisions(ctx); err != nil {
 			return nil, err
 		}
 	}
@@ -235,8 +240,99 @@ func (l UploadLimits) valid() bool {
 		l.Photos >= 1 && l.Photos <= maxPhotos && l.TotalMB >= 1 && l.TotalMB <= maxTotalMB
 }
 
+func (s *Service) repairErasedRevisions(ctx context.Context) error {
+	tx, err := s.db.BeginTx(ctx, nil)
+	if err != nil {
+		return err
+	}
+	defer tx.Rollback()
+	rows, err := tx.QueryContext(ctx, `SELECT a.id, a.revoked_at FROM media_assets a
+		WHERE revoked_at IS NOT NULL AND EXISTS (
+			SELECT 1 FROM content_revisions r WHERE json_extract(r.fields_json, '$.asset') = a.id
+		)`)
+	if err != nil {
+		return err
+	}
+	type revocation struct {
+		id   string
+		unix int64
+	}
+	var revoked []revocation
+	for rows.Next() {
+		var asset revocation
+		if err := rows.Scan(&asset.id, &asset.unix); err != nil {
+			rows.Close()
+			return err
+		}
+		revoked = append(revoked, asset)
+	}
+	err = rows.Err()
+	rows.Close()
+	if err != nil {
+		return err
+	}
+	for _, asset := range revoked {
+		if err := content.ApplyAssetRevocation(ctx, tx, asset.id, 0, time.Unix(asset.unix, 0)); err != nil {
+			return err
+		}
+	}
+	return tx.Commit()
+}
+
+// CleanupRevoked retries physical erasure independently of scheduled data retention.
+func (s *Service) CleanupRevoked(ctx context.Context) error {
+	unlock := s.LockSnapshot()
+	defer unlock()
+	_, stagedErr := s.db.ExecContext(ctx, `UPDATE media_assets SET revoked_at=unixepoch()
+		WHERE revoked_at IS NULL AND approved_at IS NULL AND request_id IS NULL AND created_at <= unixepoch()-3600`)
+	_, eraseErr := s.cleanupAssets(ctx)
+	return errors.Join(stagedErr, eraseErr, s.cleanupTemporaryFiles(ctx))
+}
+
+func (s *Service) cleanupTemporaryFiles(ctx context.Context) error {
+	root, err := os.OpenRoot(s.localDir)
+	if err != nil {
+		return err
+	}
+	defer root.Close()
+	f, err := root.Open(".")
+	if err != nil {
+		return err
+	}
+	defer f.Close()
+	cutoff := time.Now().Add(-24 * time.Hour)
+	var failures error
+	for ctx.Err() == nil {
+		entries, readErr := f.ReadDir(100)
+		for _, entry := range entries {
+			name := entry.Name()
+			if !strings.HasPrefix(name, ".pending-") && !strings.HasPrefix(name, ".event-zip-") && !strings.HasPrefix(name, ".restore-") {
+				continue
+			}
+			info, err := entry.Info()
+			switch {
+			case errors.Is(err, fs.ErrNotExist):
+			case err != nil:
+				failures = errors.Join(failures, err)
+			case info.Mode().IsRegular() && info.ModTime().Before(cutoff):
+				if err := root.Remove(name); !errors.Is(err, fs.ErrNotExist) {
+					failures = errors.Join(failures, err)
+				}
+			}
+		}
+		if errors.Is(readErr, io.EOF) {
+			return failures
+		}
+		if readErr != nil {
+			return errors.Join(failures, readErr)
+		}
+	}
+	return errors.Join(failures, ctx.Err())
+}
+
 func (s *Service) cleanupAssets(ctx context.Context) (int, error) {
-	rows, err := s.db.QueryContext(ctx, "SELECT "+assetColumns+" FROM media_assets WHERE revoked_at IS NOT NULL AND deleted_at IS NULL ORDER BY revoked_at LIMIT 100")
+	rows, err := s.db.QueryContext(ctx, "SELECT "+assetColumns+` FROM media_assets
+		WHERE revoked_at IS NOT NULL AND deleted_at IS NULL ORDER BY delete_attempted_at, revoked_at, id LIMIT 100`)
 	if err != nil {
 		return 0, err
 	}
@@ -257,6 +353,9 @@ func (s *Service) cleanupAssets(ctx context.Context) (int, error) {
 	var failures error
 	cleaned := 0
 	for _, a := range assets {
+		if _, err := s.db.ExecContext(ctx, `UPDATE media_assets SET delete_attempted_at=unixepoch() WHERE id=?`, a.id); err != nil {
+			return cleaned, errors.Join(failures, err)
+		}
 		if err := s.eraseAsset(ctx, a); err != nil {
 			failures = errors.Join(failures, fmt.Errorf("excluir objeto revogado do backend %s: %w", a.backend, err))
 			continue

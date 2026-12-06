@@ -49,10 +49,21 @@ func (s *Service) Kinds() []content.Kind {
 }
 
 func (s *Service) validateDocument(ctx context.Context, doc content.Document, publishing bool) error {
+	f := doc.Fields
+	db := content.ValidationDB(ctx)
+	if db == nil {
+		db = s.db
+	}
 	if !publishing {
+		if f["asset"] != "" {
+			a, err := lookupAsset(ctx, db, f["asset"])
+			if errors.Is(err, sql.ErrNoRows) || err == nil && !a.usable(a.kind) {
+				return errors.New("Selecione um arquivo aprovado e disponível.")
+			}
+			return err
+		}
 		return nil
 	}
-	f := doc.Fields
 	if !flag(f["publication"]) {
 		return errors.New("Confirme a autorização ou a fonte antes da publicação.")
 	}
@@ -88,10 +99,6 @@ func (s *Service) validateDocument(ctx context.Context, doc content.Document, pu
 		return nil
 	default:
 		return errors.New("Selecione um tipo reconhecido.")
-	}
-	db := content.ValidationDB(ctx)
-	if db == nil {
-		db = s.db
 	}
 	a, err := lookupAsset(ctx, db, f["asset"])
 	if err != nil && !errors.Is(err, sql.ErrNoRows) {

@@ -35,7 +35,7 @@ type objectStorage interface {
 type localStorage string
 
 func (d localStorage) put(ctx context.Context, key string, body io.ReadSeeker, size int64) error {
-	if !validObjectKey(key) {
+	if !validObjectKey(key) && key != storageProbeKey {
 		return fs.ErrInvalid
 	}
 	root, err := os.OpenRoot(string(d))
@@ -80,7 +80,7 @@ func (d localStorage) put(ctx context.Context, key string, body io.ReadSeeker, s
 }
 
 func (d localStorage) open(_ context.Context, key string) (io.ReadCloser, error) {
-	if !validObjectKey(key) {
+	if !validObjectKey(key) && key != storageProbeKey {
 		return nil, fs.ErrInvalid
 	}
 	root, err := os.OpenRoot(string(d))
@@ -92,7 +92,7 @@ func (d localStorage) open(_ context.Context, key string) (io.ReadCloser, error)
 }
 
 func (d localStorage) remove(_ context.Context, key string) error {
-	if !validObjectKey(key) {
+	if !validObjectKey(key) && key != storageProbeKey {
 		return fs.ErrInvalid
 	}
 	root, err := os.OpenRoot(string(d))
@@ -101,10 +101,14 @@ func (d localStorage) remove(_ context.Context, key string) error {
 	}
 	defer root.Close()
 	err = root.Remove(key)
-	if errors.Is(err, fs.ErrNotExist) {
-		return nil
+	if err != nil && !errors.Is(err, fs.ErrNotExist) {
+		return err
 	}
-	return err
+	dir, err := root.Open(".")
+	if err != nil {
+		return err
+	}
+	return errors.Join(dir.Sync(), dir.Close())
 }
 
 type s3Storage struct {
@@ -161,7 +165,7 @@ func (s s3Storage) path(key string) *string {
 }
 
 func (s s3Storage) put(ctx context.Context, key string, body io.ReadSeeker, size int64) error {
-	if !validObjectKey(key) {
+	if !validObjectKey(key) && key != storageProbeKey {
 		return fs.ErrInvalid
 	}
 	_, err := s.client.PutObject(ctx, &s3.PutObjectInput{
@@ -172,7 +176,7 @@ func (s s3Storage) put(ctx context.Context, key string, body io.ReadSeeker, size
 }
 
 func (s s3Storage) open(ctx context.Context, key string) (io.ReadCloser, error) {
-	if !validObjectKey(key) {
+	if !validObjectKey(key) && key != storageProbeKey {
 		return nil, fs.ErrInvalid
 	}
 	out, err := s.client.GetObject(ctx, &s3.GetObjectInput{Bucket: &s.bucket, Key: s.path(key)})
@@ -183,7 +187,7 @@ func (s s3Storage) open(ctx context.Context, key string) (io.ReadCloser, error) 
 }
 
 func (s s3Storage) remove(ctx context.Context, key string) error {
-	if !validObjectKey(key) {
+	if !validObjectKey(key) && key != storageProbeKey {
 		return fs.ErrInvalid
 	}
 	_, err := s.client.DeleteObject(ctx, &s3.DeleteObjectInput{Bucket: &s.bucket, Key: s.path(key)})

@@ -204,7 +204,8 @@ func (s *Service) eraseAsset(ctx context.Context, a asset) error {
 	if _, err := tx.ExecContext(ctx, "DELETE FROM media_asset_copies WHERE asset_id=?", a.id); err != nil {
 		return err
 	}
-	if _, err := tx.ExecContext(ctx, "UPDATE media_assets SET deleted_at=unixepoch() WHERE id=?", a.id); err != nil {
+	if _, err := tx.ExecContext(ctx, `UPDATE media_assets SET deleted_at=unixepoch(), request_id=NULL,
+		publication=0, download=0, card=0, approved_by=NULL WHERE id=?`, a.id); err != nil {
 		return err
 	}
 	return tx.Commit()

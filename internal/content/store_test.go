@@ -204,6 +204,101 @@ func TestRemovalsFollowAnOlderBackup(t *testing.T) {
 	}
 }
 
+func TestRemovingProjectReferencesScrubsPublishedDraftAndHistory(t *testing.T) {
+	store := testStore(t, Kind{Key: "project", Fields: []Field{
+		{Key: "maintainers", Type: "textarea"}, {Key: "materials", Type: "textarea"},
+	}}, Kind{Key: "contributor"}, Kind{Key: "material"})
+	ctx := t.Context()
+	contributor := draft(t, store, "contributor", "Pessoa retirada")
+	material := draft(t, store, "material", "Material retirado")
+	project := draft(t, store, "project", "Projeto oficial")
+	oldFields := map[string]string{
+		"maintainers": "pessoa-mantida\n  " + contributor.Slug + " \n" + contributor.Slug + "-outra",
+		"materials":   material.Slug + "\nmaterial-mantido",
+	}
+	published := revise(t, store, project, "publish", project.Title, oldFields)
+	current := revise(t, store, published, "save", "Rascunho editorial", oldFields)
+
+	if err := store.remove(ctx, contributor.Kind, contributor.ID, contributor.Revision, 22); err != nil {
+		t.Fatal(err)
+	}
+	if err := store.remove(ctx, material.Kind, material.ID, material.Revision, 22); err != nil {
+		t.Fatal(err)
+	}
+	for _, id := range []int64{published.Revision, current.Revision} {
+		snapshot, err := revision(ctx, store.db, project.Kind, project.ID, id)
+		if err != nil || snapshot.Fields["maintainers"] != "pessoa-mantida\n"+contributor.Slug+"-outra" ||
+			snapshot.Fields["materials"] != "material-mantido" {
+			t.Fatalf("vínculos da revisão %d ficaram incorretos: %v (%v)", id, snapshot.Fields, err)
+		}
+	}
+	err := store.update(ctx, project.Kind, project.ID, current.Revision, 22, change{
+		Action: "save", Title: current.Title, Fields: oldFields,
+	})
+	var invalid fieldError
+	if !errors.As(err, &invalid) {
+		t.Fatalf("formulário antigo gravou slugs removidos: %v", err)
+	}
+	if err := store.update(ctx, project.Kind, project.ID, current.Revision, 22, change{
+		Action: "restore", RestoreFrom: published.Revision,
+	}); err != nil {
+		t.Fatal(err)
+	}
+	if restored := latest(t, store, project); restored.Fields["materials"] != "material-mantido" {
+		t.Fatalf("restauração trouxe vínculo removido: %v", restored.Fields)
+	}
+}
+
+func TestApplyRemovalsScrubsReferenceWhenTargetIsAbsentFromBackup(t *testing.T) {
+	store := testStore(t, Kind{Key: "project", Fields: []Field{{Key: "maintainers", Type: "textarea"}}})
+	project := draft(t, store, "project", "Projeto oficial")
+	project = revise(t, store, project, "publish", project.Title, map[string]string{"maintainers": "retirada\npermanece"})
+	ctx := t.Context()
+	tx, err := store.db.BeginTx(ctx, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer tx.Rollback()
+	if err := ApplyRemovals(ctx, tx, []Removal{{Kind: "contributor", SlugHash: slugHash("retirada"), Scope: "document", RemovedAt: time.Now()}}); err != nil {
+		t.Fatal(err)
+	}
+	if err := tx.Commit(); err != nil {
+		t.Fatal(err)
+	}
+	if d := latest(t, store, project); d.Fields["maintainers"] != "permanece" {
+		t.Fatalf("vínculo retirado permaneceu na cópia: %v", d.Fields)
+	}
+}
+
+func TestMilestoneRemovalOnlyScrubsLinksToTheConfiguredSite(t *testing.T) {
+	store := testStore(t, Kind{Key: "event"}, Kind{Key: "milestone", Fields: []Field{{Key: "url", Type: "url"}}})
+	event := draft(t, store, "event", "Evento retirado")
+	firstParty := "https://site.example:443/eventos/" + event.Slug + "?origem=site"
+	external := "https://parceiro.example/eventos/" + event.Slug
+	first := draft(t, store, "milestone", "Marco interno")
+	first = revise(t, store, first, "publish", first.Title, map[string]string{"url": firstParty})
+	second := draft(t, store, "milestone", "Marco parceiro")
+	second = revise(t, store, second, "publish", second.Title, map[string]string{"url": external})
+
+	ctx := WithReferenceOrigin(t.Context(), "https://site.example")
+	if err := store.remove(ctx, event.Kind, event.ID, event.Revision, 22); err != nil {
+		t.Fatal(err)
+	}
+	if d := latest(t, store, first); d.Fields["url"] != "" {
+		t.Fatalf("link local removido permaneceu no marco: %v", d.Fields)
+	}
+	if d := latest(t, store, second); d.Fields["url"] != external {
+		t.Fatalf("link do parceiro foi alterado: %v", d.Fields)
+	}
+	err := store.update(ctx, first.Kind, first.ID, first.Revision, 22, change{
+		Action: "save", Title: first.Title, Fields: map[string]string{"url": firstParty},
+	})
+	var invalid fieldError
+	if !errors.As(err, &invalid) {
+		t.Fatalf("rascunho gravou link retirado do mesmo site: %v", err)
+	}
+}
+
 func TestEditorialRolesAndOrganizerMaterialScope(t *testing.T) {
 	if canPublish(auth.Editor, "event") || canEdit(auth.Editor, "settings") || canEdit(auth.Editor, "unspecified") ||
 		!canEdit(auth.Editor, "news") || !canPublish(auth.Organizer, "event") || canPublish(auth.Organizer, "project") ||

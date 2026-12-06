@@ -8,6 +8,7 @@ import (
 	"testing"
 	"time"
 
+	migrations "cricidev/site/db"
 	_ "modernc.org/sqlite"
 )
 
@@ -101,6 +102,57 @@ func TestAnalyticsRetentionKeepsActiveSessionsAndSummarizesLegacyPaths(t *testin
 	if err != nil || summary.Sessions != 1 || summary.Pageviews != 1 || summary.WhatsAppClicks != 1 ||
 		len(summary.Pages) != 1 || summary.Pages[0].Path != "/" {
 		t.Fatalf("unexpected legacy summary: %+v, %v", summary, err)
+	}
+}
+
+func TestLegacyMigrationMinimizesPrivateFieldsAndKeepsCounts(t *testing.T) {
+	ctx := t.Context()
+	conn, err := sql.Open("sqlite", ":memory:")
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer conn.Close()
+	conn.SetMaxOpenConns(1)
+	if err := migrations.ApplyLegacy(ctx, conn); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := conn.ExecContext(ctx, `
+		INSERT INTO sessions(id, path, referrer, user_agent, started_at, last_seen_at)
+		VALUES ('legacy', '/?contato=privado', 'https://example.test/?email=privado', 'Navegador legado',
+		        '2026-12-01T12:00:00Z', '2026-12-01T12:00:01Z');
+		INSERT INTO events(id, type, session_id, path, target, label, referrer, metadata_json, created_at) VALUES
+		('view', 'pageview', 'legacy', '/?email=privado', NULL, 'Marcador privado', 'https://example.test/',
+		 '{"contato":"privado"}', '2026-12-01T12:00:01Z'),
+		('catalog', 'pageview', 'legacy', '/eventos/palestra-sintetica/#sigilo?ignorar=1', NULL, NULL, NULL, NULL, '2026-12-01T12:00:01Z'),
+		('submit', 'pageview', 'legacy', '/eventos/sugerir/?contato=privado', NULL, NULL, NULL, NULL, '2026-12-01T12:00:01Z'),
+		('click', 'click', 'legacy', '/?contato=privado', 'cta_join_hero', 'Mensagem privada',
+		 'https://example.test/', '{"sigilo":true}', '2026-12-01T12:00:01Z');
+	`); err != nil {
+		t.Fatal(err)
+	}
+	for range 2 {
+		if err := migrations.Apply(ctx, conn); err != nil {
+			t.Fatal(err)
+		}
+	}
+	var privateEvents, privateSessions, eventCount, normalizedRoutes int
+	if err := conn.QueryRowContext(ctx, `SELECT
+		(SELECT count(*) FROM events WHERE label IS NOT NULL OR referrer IS NOT NULL OR metadata_json IS NOT NULL),
+		(SELECT count(*) FROM sessions WHERE id = 'legacy' AND (path <> '/' OR referrer IS NOT NULL OR user_agent IS NOT NULL)),
+		(SELECT count(*) FROM events WHERE session_id = 'legacy' AND created_at = '2026-12-01T12:00:01Z'),
+		(SELECT count(*) FROM events WHERE (id = 'view' AND path = '/')
+			OR (id = 'catalog' AND path = '/eventos/:evento') OR (id = 'submit' AND path = '')
+			OR (id = 'click' AND path = '/' AND target = 'whatsapp'))`).
+		Scan(&privateEvents, &privateSessions, &eventCount, &normalizedRoutes); err != nil {
+		t.Fatal(err)
+	}
+	if privateEvents != 0 || privateSessions != 0 || eventCount != 4 || normalizedRoutes != 4 {
+		t.Fatalf("migration: %d private events, %d private sessions, %d retained events, %d normalized routes",
+			privateEvents, privateSessions, eventCount, normalizedRoutes)
+	}
+	summary, err := NewStore(conn).Summary(ctx, time.Date(2026, 12, 1, 0, 0, 0, 0, time.UTC))
+	if err != nil || summary.Sessions != 1 || summary.Pageviews != 2 || summary.WhatsAppClicks != 1 {
+		t.Fatalf("legacy metrics after migration = %+v, %v", summary, err)
 	}
 }
 
