@@ -75,7 +75,7 @@ templ documentList(kind Kind, list editorialList, csrf, title, slug, problem str
 }
 
 templ editorialFilters(list editorialList, approvals bool) {
-	<form method="get" class="actions editorialFilters" aria-label="Buscar no conteúdo">
+	<form method="get" class="actions editorialFilters adminFilters" aria-label="Buscar no conteúdo">
 		<label class="formField">
 			Título ou endereço
 			<input type="search" name="q" value={ list.Query } maxlength="180"/>

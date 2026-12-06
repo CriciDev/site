@@ -77,6 +77,9 @@ templ Page(meta Meta, theme string, settings Settings, path string, body templ.C
 			if activeSection(current, "/retrospectiva") {
 				<link rel="stylesheet" href="/assets/css/recap.css"/>
 			}
+			if meta.Admin {
+				<link rel="stylesheet" href="/assets/css/admin.css"/>
+			}
 			if htmxRoute(current) {
 				<meta name="htmx-config" content='{"allowEval":false,"allowScriptTags":false,"includeIndicatorStyles":false,"selfRequestsOnly":true,"historyCacheSize":0,"historyRestoreAsHxRequest":false,"timeout":10000}'/>
 				<script defer src="/assets/js/htmx-2.0.11.min.js" integrity="sha384-2OatzQy1H+Zd/IIrjr1TcuDGqLXeHhbooAyJY1KdQMKnr4LZ22k31GBLdYKHmVjg"></script>
@@ -89,7 +92,7 @@ templ Page(meta Meta, theme string, settings Settings, path string, body templ.C
 				<script defer src="/assets/js/analytics.js"></script>
 			}
 		</head>
-		<body class={ templ.KV("adminShell", meta.Admin && len(links) > 0) }>
+		<body class={ templ.KV("adminShell", meta.Admin) }>
 			<a class="skipLink" href="#conteudo">Ir para o conteúdo</a>
 			<header class="topBar">
 				<div class="shell topBarInner">

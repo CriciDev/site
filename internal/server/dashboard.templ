@@ -6,66 +6,97 @@ import (
 )
 
 templ dashboardPage(data dashboardData) {
-	<section class="shell section stack">
-		<h1>Painel administrativo</h1>
-		<h2>Atividade da comunidade</h2>
-		<dl class="dashboardStats">
-			<div><dt>Eventos públicos</dt><dd>{ fmt.Sprint(data.Events) }</dd></div>
-			<div><dt>Projetos publicados</dt><dd>{ fmt.Sprint(data.Projects) }</dd></div>
-			<div><dt><a href="/admin/solicitacoes">Suas solicitações</a></dt><dd>{ fmt.Sprint(data.Requests) }</dd></div>
-			<div><dt><a href="/admin/solicitacoes?notificacoes=1">Notificações não lidas</a></dt><dd>{ fmt.Sprint(data.Unread) }</dd></div>
-			if data.User.Role == auth.Admin {
-				<div><dt><a href="/admin/acessos?estado=pendente">Pedidos de acesso pendentes</a></dt><dd>{ fmt.Sprint(data.PendingAccess) }</dd></div>
+	<section class="shell section stack dashboard" aria-labelledby="dashboardTitle">
+		<header class="dashboardTitle">
+			<h1 id="dashboardTitle">Painel administrativo</h1>
+		</header>
+		<div class="dashboardColumns">
+			<section class="dashboardGroup" aria-labelledby="dashboardQueue">
+				<h2 id="dashboardQueue">Fila de trabalho</h2>
+				<ul class="dashboardQueue" role="list">
+					if data.User.Role == auth.Admin {
+						@dashboardTask("Pedidos de acesso pendentes", "/admin/acessos?estado=pendente", data.PendingAccess)
+					}
+					@dashboardTask("Suas solicitações", "/admin/solicitacoes", data.Requests)
+					@dashboardTask("Notificações não lidas", "/admin/solicitacoes?notificacoes=1", data.Unread)
+				</ul>
+			</section>
+			<section class="dashboardGroup" aria-labelledby="dashboardCommunity">
+				<h2 id="dashboardCommunity">Atividade da comunidade</h2>
+				<dl class="dashboardStats dashboardCommunityStats">
+					<div><dt>Eventos públicos</dt><dd>{ fmt.Sprint(data.Events) }</dd></div>
+					<div><dt>Projetos publicados</dt><dd>{ fmt.Sprint(data.Projects) }</dd></div>
+				</dl>
+			</section>
+		</div>
+		<section class="dashboardGroup" aria-labelledby="dashboardAnalytics">
+			<h2 id="dashboardAnalytics">Acessos nos últimos 30 dias</h2>
+			<dl class="dashboardStats">
+				<div><dt>Sessões medidas</dt><dd>{ fmt.Sprint(data.Analytics.Sessions) }</dd></div>
+				<div><dt>Visualizações de página</dt><dd>{ fmt.Sprint(data.Analytics.Pageviews) }</dd></div>
+				<div><dt>Cliques para WhatsApp</dt><dd>{ fmt.Sprint(data.Analytics.WhatsAppClicks) }</dd></div>
+			</dl>
+			<p class="dashboardNote muted">A contagem mede o clique no link do WhatsApp. A entrada no grupo acontece no próprio aplicativo.</p>
+			if len(data.Analytics.Pages) > 0 {
+				<div class="tableWrap">
+					<table>
+						<caption>Páginas com mais visualizações nos últimos 30 dias</caption>
+						<thead><tr><th scope="col">Página</th><th scope="col">Visualizações</th></tr></thead>
+						<tbody>
+							for _, page := range data.Analytics.Pages {
+								<tr><td>{ page.Path }</td><td>{ fmt.Sprint(page.Views) }</td></tr>
+							}
+						</tbody>
+					</table>
+				</div>
 			}
-		</dl>
-		<h2>Acessos nos últimos 30 dias</h2>
-		<dl class="dashboardStats">
-			<div><dt>Sessões medidas</dt><dd>{ fmt.Sprint(data.Analytics.Sessions) }</dd></div>
-			<div><dt>Visualizações de página</dt><dd>{ fmt.Sprint(data.Analytics.Pageviews) }</dd></div>
-			<div><dt>Cliques para WhatsApp</dt><dd>{ fmt.Sprint(data.Analytics.WhatsAppClicks) }</dd></div>
-		</dl>
-		<p class="muted">A contagem mede o clique no link do WhatsApp. A entrada no grupo acontece no próprio aplicativo.</p>
-		if len(data.Analytics.Pages) > 0 {
-			<div class="tableWrap">
-				<table>
-					<caption>Páginas com mais visualizações nos últimos 30 dias</caption>
-					<thead><tr><th scope="col">Página</th><th scope="col">Visualizações</th></tr></thead>
-					<tbody>
-						for _, page := range data.Analytics.Pages {
-							<tr><td>{ page.Path }</td><td>{ fmt.Sprint(page.Views) }</td></tr>
-						}
-					</tbody>
-				</table>
-			</div>
-		}
+		</section>
 		if data.User.Role == auth.Admin {
-			<section id="operacao" class="stack" aria-labelledby="operacaoTitulo">
+			<section id="operacao" class="dashboardGroup" aria-labelledby="operacaoTitulo">
 				<h2 id="operacaoTitulo">Operação</h2>
-				if len(data.Alerts) > 0 {
-					<ul class="entryList">
-						for _, alert := range data.Alerts {
-							<li class="entryRow"><div><strong>{ alert.Title }</strong><p>{ alert.Message }</p></div></li>
+				<div class="dashboardColumns dashboardOperation">
+					<div>
+						<h3>Alertas</h3>
+						if len(data.Alerts) > 0 {
+							<ul class="entryList">
+								for _, alert := range data.Alerts {
+									<li class="entryRow"><div><strong>{ alert.Title }</strong><p>{ alert.Message }</p></div></li>
+								}
+							</ul>
+						} else if !data.AlertError {
+							<p class="adminStatus adminStatusSuccess">Nenhum alerta ativo registrado.</p>
 						}
-					</ul>
-				} else if !data.AlertError {
-					<p class="muted">Nenhum alerta ativo registrado.</p>
-				}
-				if data.AlertError {
-					<p class="notice noticeError" role="alert">Não foi possível carregar todos os dados de operação.</p>
-				}
-				<h3>Última execução de backup</h3>
-				if data.BackupConfigured {
-					<p>{ backupState(data.Backup.State) }</p>
-					if data.Backup.Stage != "" && data.Backup.State == "error" {
-						<p class="muted">{ data.Backup.Stage }</p>
-					}
-					if !data.Backup.FinishedAt.IsZero() {
-						<p class="muted">{ data.Backup.FinishedAt.UTC().Format("02/01/2006 15:04 UTC") }</p>
-					}
-				} else {
-					<p class="muted">Destino e chave de backup aguardam configuração da infraestrutura.</p>
-				}
+						if data.AlertError {
+							<p class="notice noticeError" role="alert">Não foi possível carregar todos os dados de operação.</p>
+						}
+					</div>
+					<div>
+						<h3>Última execução de backup</h3>
+						if data.BackupConfigured {
+							<p class={ "adminStatus", templ.KV("adminStatusSuccess", data.Backup.State == "verified"), templ.KV("adminStatusError", data.Backup.State == "error") }>
+								{ backupState(data.Backup.State) }
+							</p>
+							if data.Backup.Stage != "" && data.Backup.State == "error" {
+								<p class="muted">{ data.Backup.Stage }</p>
+							}
+							if !data.Backup.FinishedAt.IsZero() {
+								<p class="muted">{ data.Backup.FinishedAt.UTC().Format("02/01/2006 15:04 UTC") }</p>
+							}
+						} else {
+							<p class="muted">Destino e chave de backup aguardam configuração da infraestrutura.</p>
+						}
+					</div>
+				</div>
 			</section>
 		}
 	</section>
+}
+
+templ dashboardTask(label, href string, count int) {
+	<li>
+		<a href={ templ.URL(href) }>
+			<span>{ label }</span>
+			<strong class={ "dashboardCount", templ.KV("dashboardCountActive", count > 0) }>{ fmt.Sprint(count) }</strong>
+		</a>
+	</li>
 }

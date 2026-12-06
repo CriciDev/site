@@ -7,17 +7,17 @@ import (
 )
 
 templ queuePage(view queueView) {
-	<section class="shell section">
-		<header class="pageIntro">
+	<section class="shell section stack">
+		<header class="pageIntro adminTitleCentered">
 			<h1>Central de solicitações</h1>
 			<p>Triagem, notificações e encaminhamentos da comunidade.</p>
 		</header>
 		if view.IntakeSuccess {
-			<p role="status">Solicitação registrada.</p>
+			<p class="notice noticeSuccess" role="status">Solicitação registrada.</p>
 		}
-	if view.EraseSuccess {
-		<p role="status">Solicitação excluída definitivamente.</p>
-	}
+		if view.EraseSuccess {
+			<p class="notice noticeSuccess" role="status">Solicitação excluída definitivamente.</p>
+		}
 		if view.User.Role != auth.Editor {
 			<p class="actions">
 				<a class="button buttonSecondary" href="/admin/solicitacoes/nova">Registrar pedido do WhatsApp</a>
@@ -25,20 +25,20 @@ templ queuePage(view queueView) {
 			</p>
 		}
 		if view.User.Role == auth.Admin {
-		<p><a href="/admin/retencao">Configurar retenção</a> · <a href="/admin/smtp">Configurar e-mail</a> · <a href="/admin#operacao">Alertas de operação</a></p>
+			<p class="actions"><a href="/admin/retencao">Configurar retenção</a><a href="/admin/smtp">Configurar e-mail</a><a href="/admin#operacao">Alertas de operação</a></p>
 		}
-	<form id="queueFilters" class="formGrid" method="post" action="/admin/solicitacoes" aria-label="Filtrar solicitações">
-		<input type="hidden" name="csrf" value={ view.CSRF }/>
-		<div class="formField">
-			<label for="queueSearch">
-				if view.User.Role == auth.Editor {
-					Número da solicitação
-				} else {
-					Assunto ou número da solicitação
-				}
-			</label>
-			<input id="queueSearch" name="busca" type="search" maxlength="120" value={ view.Filter.Search } autocomplete="off"/>
-		</div>
+		<form id="queueFilters" class="formGrid adminFilters queueFilters" method="post" action="/admin/solicitacoes" aria-label="Filtrar solicitações">
+			<input type="hidden" name="csrf" value={ view.CSRF }/>
+			<div class="formField">
+				<label for="queueSearch">
+					if view.User.Role == auth.Editor {
+						Número da solicitação
+					} else {
+						Assunto ou número da solicitação
+					}
+				</label>
+				<input id="queueSearch" name="busca" type="search" maxlength="120" value={ view.Filter.Search } autocomplete="off"/>
+			</div>
 			<div class="formField">
 				<label for="queueType">Tipo</label>
 				<select id="queueType" name="tipo">
@@ -77,44 +77,50 @@ templ queuePage(view queueView) {
 				<label for="queueDate">Data de entrada</label>
 				<input id="queueDate" type="date" name="data" value={ view.Filter.Date }/>
 			</div>
-			<label><input type="checkbox" name="pendentes" value="1" checked?={ view.Filter.Pending }/> Somente pendentes</label>
-			<label><input type="checkbox" name="notificacoes" value="1" checked?={ view.Filter.Unread }/> Notificações não lidas</label>
-			<div class="actions">
-				<button class="button buttonPrimary" type="submit">Filtrar</button>
-				<a class="button buttonSecondary" href="/admin/solicitacoes">Limpar filtros</a>
+			<div class="adminFilterFooter">
+				<div class="actions">
+					<label><input type="checkbox" name="pendentes" value="1" checked?={ view.Filter.Pending }/> Somente pendentes</label>
+					<label><input type="checkbox" name="notificacoes" value="1" checked?={ view.Filter.Unread }/> Notificações não lidas</label>
+				</div>
+				<div class="actions">
+					<button class="button buttonPrimary" type="submit">Filtrar</button>
+					<a class="button buttonSecondary" href="/admin/solicitacoes">Limpar filtros</a>
+				</div>
 			</div>
 		</form>
 		if len(view.Requests) == 0 {
-			<p>Nenhuma solicitação encontrada neste recorte.</p>
+			<p class="emptyState">Nenhuma solicitação encontrada neste recorte.</p>
 		} else {
-			<ul class="stack">
+			<ul class="entryList">
 				for _, request := range view.Requests {
-					<li>
-						<a href={ templ.URL(requestLink(queuePath, request.ID)) }>
-							if request.Title == "" {
-								{ label(kinds, request.Type) }
-							} else {
-								{ request.Title }
+					<li class="entryRow">
+						<div>
+							<a class="textLink" href={ templ.URL(requestLink(queuePath, request.ID)) }>
+								if request.Title == "" {
+									{ label(kinds, request.Type) }
+								} else {
+									{ request.Title }
+								}
+							</a>
+							if request.Unread {
+								<strong class="adminStatus adminStatusPending">Não lida</strong>
 							}
-						</a>
-						if request.Unread {
-							<strong> · Não lida</strong>
-						}
-						<p class="muted">
-							{ label(kinds, request.Type) } · { label(statuses, request.Status) } · { label(priorities, request.Priority) }
-							· <time datetime={ request.CreatedAt.UTC().Format("2006-01-02T15:04:05Z07:00") }>{ dateLabel(request.CreatedAt) }</time>
-						</p>
+							<p class="muted">
+								{ label(kinds, request.Type) } · { label(statuses, request.Status) } · { label(priorities, request.Priority) }
+								· <time datetime={ request.CreatedAt.UTC().Format("2006-01-02T15:04:05Z07:00") }>{ dateLabel(request.CreatedAt) }</time>
+							</p>
+						</div>
 					</li>
 				}
 			</ul>
 		}
-	if view.Previous > 0 || view.Next > 0 {
+		if view.Previous > 0 || view.Next > 0 {
 			<nav aria-label="Páginas de solicitações" class="actions">
-			if view.Previous > 0 {
-				<button class="button buttonSecondary" form="queueFilters" type="submit" name="pagina" value={ strconv.Itoa(view.Previous) }>Página anterior</button>
+				if view.Previous > 0 {
+					<button class="button buttonSecondary" form="queueFilters" type="submit" name="pagina" value={ strconv.Itoa(view.Previous) }>Página anterior</button>
 				}
-			if view.Next > 0 {
-				<button class="button buttonSecondary" form="queueFilters" type="submit" name="pagina" value={ strconv.Itoa(view.Next) }>Próxima página</button>
+				if view.Next > 0 {
+					<button class="button buttonSecondary" form="queueFilters" type="submit" name="pagina" value={ strconv.Itoa(view.Next) }>Próxima página</button>
 				}
 			</nav>
 		}

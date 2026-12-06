@@ -116,6 +116,7 @@ Revisão de 05/12/2026 no fork `gabrielpgava/criciumadevs-site`, branch `feat/co
 | Conceito visual de 05/12 | V | Formas discretas, marca original, detalhe de terminal, fontes locais, dark e light. Capturas de teste guardadas fora do Git. |
 | Identidade editorial e acesso administrativo | V | Mantenedores e colaboradores no catálogo editorial. Autenticação exclusiva para funções administrativas. |
 | Pedidos de acesso pelo GitHub | V | No navegador com OAuth simulado, uma conta nova ficou pendente e foi bloqueada no painel. A conta administradora aprovou o pedido como Editor e o novo login recebeu esse papel. No Docker com GitHub real, o administrador abriu o contador e a lista de pedidos. |
+| Layout administrativo de 06/12 | V | O Chrome validou nove rotas em quatro larguras de 320 a 1366 px nos dois temas. Sem transbordamento horizontal nem desvios no alinhamento da navegação. A fila abre pelo teclado, a aprovação foi exercitada em base isolada e o modo de movimento reduzido foi conferido. Seis verificações axe passaram sem violações e o contraste do ícone de tema claro foi conferido à parte. |
 | Qualidade aprovada | V | Go, Node, templ e Compose locais. O workflow existente conserva conteúdo e gatilhos. |
 | Remoção e segurança operacional | V | Consultas vigentes bloqueiam arquivo e derivados. Alertas deduplicados por serviço e reconciliação apoiada na autoridade externa. |
 | Guardrails de publicação | E | Integração ao projeto oficial e publicação dependem de homologação e aprovação dos mantenedores. |
