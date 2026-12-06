@@ -2,7 +2,7 @@ package auth
 
 import "strconv"
 
-templ loginPage(enabled bool, next, message string) {
+templ loginPage(enabled, pending bool, next, message string) {
 	<section class="section shell" aria-labelledby="adminLoginTitle">
 		<div class="pageIntro">
 			<h1 id="adminLoginTitle">Acesso administrativo</h1>
@@ -10,7 +10,11 @@ templ loginPage(enabled bool, next, message string) {
 				<p role="alert">{ message }</p>
 			}
 			if enabled {
-				<p>Use a conta do GitHub autorizada pelos mantenedores.</p>
+				if pending {
+					<p role="status">Pedido de acesso registrado. Depois que uma pessoa administradora aprovar, entre novamente com a mesma conta do GitHub.</p>
+				} else {
+					<p>Use sua conta do GitHub. Se você ainda não tem acesso, o site registra seu nome de usuário e ID do GitHub para análise pela administração.</p>
+				}
 				<form method="post" action="/admin/oauth/start">
 					<input type="hidden" name="next" value={ next }/>
 					<button class="button buttonPrimary" type="submit">Entrar com o GitHub</button>
@@ -37,7 +41,7 @@ templ accessesPage(view accessList, csrf, message string, saved bool) {
 	<section class="section shell stack" aria-labelledby="adminAccessTitle">
 		<div class="pageIntro">
 			<h1 id="adminAccessTitle">Acessos administrativos</h1>
-			<p>Autorize a conta pelo ID numérico do GitHub. A pessoa entra com essa conta após a autorização.</p>
+			<p>Escolha um papel e aprove os pedidos de acesso feitos pelo GitHub.</p>
 			if message != "" {
 				<p role="alert">{ message }</p>
 			}
@@ -46,22 +50,7 @@ templ accessesPage(view accessList, csrf, message string, saved bool) {
 			}
 		</div>
 		<div class="stack">
-			<h2>Autorizar conta</h2>
-			<form class="stack" method="post" action="/admin/acessos">
-				<input type="hidden" name="csrf" value={ csrf }/>
-				<input type="hidden" name="active" value="1"/>
-				<label>ID do usuário no GitHub
-					<input type="text" name="github_id" inputmode="numeric" pattern="[0-9]+" maxlength="19" required/>
-				</label>
-				@roleOptions(Editor)
-				<label>E-mail para notificações (opcional)
-					<input type="email" name="notification_email" maxlength="254" autocomplete="off"/>
-				</label>
-				<button class="button buttonPrimary" type="submit">Autorizar conta</button>
-			</form>
-		</div>
-		<div class="stack">
-			<h2>Contas cadastradas</h2>
+			<h2>Contas e pedidos</h2>
 			<form id="accessFilters" class="formGrid" method="post" action="/admin/acessos/filtrar" aria-label="Filtrar acessos">
 				<input type="hidden" name="csrf" value={ csrf }/>
 				<div class="formField">
@@ -72,6 +61,7 @@ templ accessesPage(view accessList, csrf, message string, saved bool) {
 					<label for="accessState">Situação</label>
 					<select name="estado" id="accessState">
 						<option value="">Todas</option>
+						<option value="pendente" selected?={ view.State == "pendente" }>Pendentes</option>
 						<option value="ativo" selected?={ view.State == "ativo" }>Ativas</option>
 						<option value="inativo" selected?={ view.State == "inativo" }>Inativas</option>
 					</select>
@@ -82,7 +72,11 @@ templ accessesPage(view accessList, csrf, message string, saved bool) {
 				</div>
 			</form>
 			if len(view.Records) == 0 {
-				<p>Nenhuma conta encontrada.</p>
+				if view.State == "pendente" {
+					<p>Nenhum pedido pendente encontrado.</p>
+				} else {
+					<p>Nenhum acesso encontrado.</p>
+				}
 			}
 			for _, record := range view.Records {
 				@accessForm(record, csrf)
@@ -98,6 +92,21 @@ templ accessesPage(view accessList, csrf, message string, saved bool) {
 				</nav>
 			}
 		</div>
+		<details>
+			<summary>Autorizar pelo ID do GitHub</summary>
+			<form class="stack" method="post" action="/admin/acessos">
+				<input type="hidden" name="csrf" value={ csrf }/>
+				<input type="hidden" name="active" value="1"/>
+				<label>ID do usuário no GitHub
+					<input type="text" name="github_id" inputmode="numeric" pattern="[0-9]+" maxlength="19" required/>
+				</label>
+				@roleOptions(Editor)
+				<label>E-mail para notificações (opcional)
+					<input type="email" name="notification_email" maxlength="254" autocomplete="off"/>
+				</label>
+				<button class="button buttonPrimary" type="submit">Autorizar conta</button>
+			</form>
+		</details>
 	</section>
 }
 
@@ -107,24 +116,38 @@ templ accessForm(record accessRecord, csrf string) {
 			if record.Login != "" {
 				{ "@" + record.Login + " · " }
 			}
-			{ "GitHub ID " + strconv.FormatInt(record.ID, 10) } · { roleLabel(record.Role) }
-			if record.Active {
+			{ "GitHub ID " + strconv.FormatInt(record.ID, 10) }
+			if record.Pending {
+				· Pendente
+			} else if record.Active {
+				· { roleLabel(record.Role) }
 				· Ativo
 			} else {
+				· { roleLabel(record.Role) }
 				· Inativo
 			}
 		</summary>
-		<form class="stack" method="post" action={ "/admin/acessos/" + strconv.FormatInt(record.ID, 10) }>
-			<input type="hidden" name="csrf" value={ csrf }/>
-			<input type="hidden" name="revision" value={ strconv.FormatInt(record.Revision, 10) }/>
-			@roleOptions(record.Role)
-			<label><input type="checkbox" name="active" value="1" checked?={ record.Active }/> Acesso ativo</label>
-			<label><input type="checkbox" name="restricted" value="1" checked?={ record.Restricted }/> Pessoa designada para casos restritos (administradores)</label>
-			<label>E-mail para notificações (opcional)
-				<input type="email" name="notification_email" value={ record.Email } maxlength="254" autocomplete="off"/>
-			</label>
-			<button class="button buttonSecondary" type="submit">Salvar acesso</button>
-		</form>
+		if record.Pending {
+			<form class="stack" method="post" action="/admin/acessos">
+				<input type="hidden" name="csrf" value={ csrf }/>
+				<input type="hidden" name="github_id" value={ strconv.FormatInt(record.ID, 10) }/>
+				<input type="hidden" name="pedido" value="1"/>
+				@roleOptions("")
+				<button class="button buttonPrimary" type="submit">Aprovar acesso</button>
+			</form>
+		} else {
+			<form class="stack" method="post" action={ "/admin/acessos/" + strconv.FormatInt(record.ID, 10) }>
+				<input type="hidden" name="csrf" value={ csrf }/>
+				<input type="hidden" name="revision" value={ strconv.FormatInt(record.Revision, 10) }/>
+				@roleOptions(record.Role)
+				<label><input type="checkbox" name="active" value="1" checked?={ record.Active }/> Acesso ativo</label>
+				<label><input type="checkbox" name="restricted" value="1" checked?={ record.Restricted }/> Pessoa designada para casos restritos (administradores)</label>
+				<label>E-mail para notificações (opcional)
+					<input type="email" name="notification_email" value={ record.Email } maxlength="254" autocomplete="off"/>
+				</label>
+				<button class="button buttonSecondary" type="submit">Salvar acesso</button>
+			</form>
+		}
 	</details>
 }
 
@@ -144,6 +167,9 @@ func roleLabel(role string) string {
 templ roleOptions(current string) {
 	<label>Papel administrativo
 		<select name="role" required>
+			if current == "" {
+				<option value="" disabled selected>Escolha um papel</option>
+			}
 			<option value={ Editor } selected?={ current == Editor }>Editor</option>
 			<option value={ Organizer } selected?={ current == Organizer }>Organizador</option>
 			<option value={ Admin } selected?={ current == Admin }>Administrador</option>

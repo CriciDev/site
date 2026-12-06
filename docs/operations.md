@@ -20,7 +20,9 @@ Elaborado em 04/12/2026. Atualizado na branch de implementação em 05/12/2026. 
 
 A aplicação de homologação registrada tem callback `http://127.0.0.1:18390/admin/oauth/callback`. O proprietário gera um `Client secret` em **Developer settings → OAuth Apps**, guarda o valor em um arquivo de ambiente local protegido e injeta `GITHUB_CLIENT_ID` e `GITHUB_CLIENT_SECRET` no laboratório. Use a origem literal `http://127.0.0.1:18390` ao abrir e configurar o callback. O [roteiro do laboratório](homologacao.md) descreve o ambiente e o teste de integração. [Configuração de OAuth App no GitHub](https://docs.github.com/en/apps/oauth-apps/building-oauth-apps/creating-an-oauth-app)
 
-Para produção, registre uma OAuth App independente, com a homepage no domínio aprovado e callback `${PUBLIC_URL}/admin/oauth/callback` em HTTPS. Deixe Device Flow e correspondência por wildcard desabilitados. Cadastre IDs numéricos aprovados em `GITHUB_BOOTSTRAP_IDS` antes do primeiro boot. Use `/admin/acessos` para os demais responsáveis, papéis e revogações. Cadastre separadamente a autorização para triagem de casos restritos e os e-mails permitidos. O proxy deve omitir de logs a query do callback OAuth e o corpo dos formulários. Após uma recuperação, solicite um novo login pelo GitHub. [Regras de callback OAuth](https://docs.github.com/en/apps/oauth-apps/building-oauth-apps/authorizing-oauth-apps#redirect-urls)
+Para produção, registre uma OAuth App independente, com a homepage no domínio aprovado e callback `${PUBLIC_URL}/admin/oauth/callback` em HTTPS. Deixe Device Flow e correspondência por wildcard desabilitados. Cadastre IDs numéricos aprovados em `GITHUB_BOOTSTRAP_IDS` antes do primeiro boot. O proxy deve omitir de logs a query do callback OAuth e o corpo dos formulários. [Regras de callback OAuth](https://docs.github.com/en/apps/oauth-apps/building-oauth-apps/authorizing-oauth-apps#redirect-urls)
+
+Para solicitar acesso, a pessoa entra pelo GitHub em `/admin/login`. No dashboard, abra **Pedidos de acesso pendentes**, confira o usuário e o ID, escolha o papel e clique em **Aprovar acesso**. A pessoa entra novamente com a mesma conta após a aprovação. Use **Acessos** para editar papéis, revogar sessões, designar responsáveis por casos restritos e configurar e-mails de notificação. Configure o prazo de descarte em **Retenção → Pedidos de acesso administrativo**. Uma recuperação descarta a fila pendente da cópia, e essas pessoas podem enviar um novo pedido.
 
 ## Docker/Coolify
 
@@ -88,7 +90,7 @@ Teste periódico obrigatório em ambiente isolado; sugestão operacional inicial
 ## Checklist de publicação
 
 - [ ] Confirmar domínio HTTPS, proxy, convite WhatsApp, e-mail e canais oficiais.
-- [ ] Registrar OAuth App de produção e testar os três papéis, usuário recusado, revogação e logout com as identidades autorizadas.
+- [ ] Registrar a OAuth App de produção e testar pedido pendente, aprovação, os três papéis, revogação e logout.
 - [ ] Validar relay SMTP, storage privado escolhido e tratamento de versões e réplicas no provedor.
 - [ ] Validar persistência e recuperação no Coolify. Confirmar janela, retenção, chaves e montagem externa em domínio de falha independente, com ensaio de perda da origem e retorno.
 - [ ] Aprovar textos de privacidade e conduta, prazos e exceções, responsáveis pelos casos, lista de apoiadores e direitos de imagem.

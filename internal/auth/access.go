@@ -20,6 +20,7 @@ var (
 type accessRecord struct {
 	User
 	Active   bool
+	Pending  bool
 	Email    string
 	Revision int64
 }
@@ -82,17 +83,15 @@ func (s *Service) accesses(w http.ResponseWriter, r *http.Request) {
 
 func (s *Service) showAccesses(w http.ResponseWriter, r *http.Request, status int, message string) {
 	view := accessList{Search: strings.TrimSpace(r.PostForm.Get("busca")), State: r.PostForm.Get("estado")}
+	if r.Method != http.MethodPost {
+		view.State = r.URL.Query().Get("estado")
+	}
 	page := 1
 	if raw := r.PostForm.Get("pagina"); raw != "" {
 		page, _ = strconv.Atoi(raw)
 	}
-	state := -1
 	switch view.State {
-	case "ativo":
-		state = 1
-	case "inativo":
-		state = 0
-	case "":
+	case "", "ativo", "inativo", "pendente":
 	default:
 		s.problem(w, r, http.StatusBadRequest, "Informe uma situação de acesso válida.")
 		return
@@ -101,7 +100,7 @@ func (s *Service) showAccesses(w http.ResponseWriter, r *http.Request, status in
 		s.problem(w, r, http.StatusBadRequest, "Confira a página e o termo da busca.")
 		return
 	}
-	records, err := s.listAccesses(r.Context(), view.Search, state, page)
+	records, err := s.listAccesses(r.Context(), view.Search, view.State, page)
 	if err != nil {
 		s.problem(w, r, http.StatusInternalServerError, "Não foi possível listar os acessos.")
 		return
@@ -119,10 +118,24 @@ func (s *Service) showAccesses(w http.ResponseWriter, r *http.Request, status in
 	s.render(w, r, status, "Acessos administrativos", accessesPage(view, CSRF(r), message, status == http.StatusOK && r.URL.Query().Get("salvo") == "1"))
 }
 
-func (s *Service) listAccesses(ctx context.Context, search string, state, page int) ([]accessRecord, error) {
-	rows, err := s.db.QueryContext(ctx, `SELECT github_id, login, role, restricted, active, notification_email, revision FROM admins
-		WHERE (? = '' OR instr(lower(login), lower(?)) > 0 OR instr(CAST(github_id AS TEXT), ?) > 0) AND (? < 0 OR active = ?)
-		ORDER BY active DESC, github_id LIMIT ? OFFSET ?`, search, search, search, state, state, accessPageSize+1, (page-1)*accessPageSize)
+func (s *Service) PendingAccessCount(ctx context.Context) (int, error) {
+	var count int
+	err := s.db.QueryRowContext(ctx, `SELECT count(*) FROM admin_access_requests`).Scan(&count)
+	return count, err
+}
+
+func (s *Service) listAccesses(ctx context.Context, search, state string, page int) ([]accessRecord, error) {
+	rows, err := s.db.QueryContext(ctx, `
+		WITH roster(github_id, login, role, restricted, active, notification_email, revision, state, requested_at) AS (
+			SELECT github_id, login, role, restricted, active, notification_email, revision,
+				CASE WHEN active THEN 'ativo' ELSE 'inativo' END, 0 FROM admins
+			UNION ALL
+			SELECT github_id, login, '', 0, 0, '', 0, 'pendente', requested_at FROM admin_access_requests
+		)
+		SELECT github_id, login, role, restricted, active, notification_email, revision, state = 'pendente' FROM roster
+		WHERE (? = '' OR instr(lower(login), lower(?)) > 0 OR instr(CAST(github_id AS TEXT), ?) > 0) AND (? = '' OR state = ?)
+		ORDER BY (state = 'pendente') DESC, requested_at DESC, active DESC, github_id LIMIT ? OFFSET ?`,
+		search, search, search, state, state, accessPageSize+1, (page-1)*accessPageSize)
 	if err != nil {
 		return nil, err
 	}
@@ -130,7 +143,7 @@ func (s *Service) listAccesses(ctx context.Context, search string, state, page i
 	var records []accessRecord
 	for rows.Next() {
 		var item accessRecord
-		if err := rows.Scan(&item.ID, &item.Login, &item.Role, &item.Restricted, &item.Active, &item.Email, &item.Revision); err != nil {
+		if err := rows.Scan(&item.ID, &item.Login, &item.Role, &item.Restricted, &item.Active, &item.Email, &item.Revision, &item.Pending); err != nil {
 			return nil, err
 		}
 		records = append(records, item)
@@ -158,10 +171,12 @@ func (s *Service) saveAccess(w http.ResponseWriter, r *http.Request) {
 		s.showAccesses(w, r, http.StatusBadRequest, "Informe um ID numérico válido do GitHub.")
 		return
 	}
+	pending := pathID == "" && r.PostForm.Get("pedido") == "1"
 	record := accessRecord{
-		User:   User{ID: id, Role: r.PostForm.Get("role"), Restricted: r.PostForm.Get("restricted") == "1"},
-		Active: r.PostForm.Get("active") == "1",
-		Email:  strings.TrimSpace(r.PostForm.Get("notification_email")),
+		User:    User{ID: id, Role: r.PostForm.Get("role"), Restricted: r.PostForm.Get("restricted") == "1"},
+		Active:  pending || r.PostForm.Get("active") == "1",
+		Pending: pending,
+		Email:   strings.TrimSpace(r.PostForm.Get("notification_email")),
 	}
 	if !validRole(record.Role) || (record.Restricted && record.Role != Admin) {
 		s.showAccesses(w, r, http.StatusBadRequest, "Selecione um papel válido. A designação para casos restritos exige o papel de administrador.")
@@ -182,7 +197,7 @@ func (s *Service) saveAccess(w http.ResponseWriter, r *http.Request) {
 	case errors.Is(err, errLastAdmin):
 		s.showAccesses(w, r, http.StatusConflict, "Mantenha pelo menos uma conta de administrador ativa.")
 	case errors.Is(err, errAccessConflict):
-		s.showAccesses(w, r, http.StatusConflict, "Este acesso já existe ou foi alterado. Confira os dados atuais antes de salvar novamente.")
+		s.showAccesses(w, r, http.StatusConflict, "O acesso já existe ou o registro mudou. Confira a lista antes de salvar novamente.")
 	case errors.Is(err, errAccessForbidden):
 		s.problem(w, r, http.StatusForbidden, "Sua conta não tem mais permissão para gerenciar acessos.")
 	case err != nil:
@@ -222,7 +237,17 @@ func (s *Service) changeAccess(ctx context.Context, actorID int64, record access
 	}
 	action := "authorize"
 	if record.Revision == 0 {
-		result, err := tx.ExecContext(ctx, `INSERT INTO admins (github_id, role, active, restricted, notification_email) VALUES (?, ?, ?, ?, ?) ON CONFLICT(github_id) DO NOTHING`, record.ID, record.Role, record.Active, record.Restricted, record.Email)
+		if record.Pending {
+			err := tx.QueryRowContext(ctx, `SELECT login FROM admin_access_requests WHERE github_id = ?`, record.ID).Scan(&record.Login)
+			if errors.Is(err, sql.ErrNoRows) {
+				return errAccessConflict
+			}
+			if err != nil {
+				return err
+			}
+		}
+		result, err := tx.ExecContext(ctx, `INSERT INTO admins (github_id, login, role, active, restricted, notification_email) VALUES (?, ?, ?, ?, ?, ?) ON CONFLICT(github_id) DO NOTHING`,
+			record.ID, record.Login, record.Role, record.Active, record.Restricted, record.Email)
 		if err != nil {
 			return err
 		}

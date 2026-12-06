@@ -19,6 +19,7 @@ var otherPolicies = []option{
 	{"quarantine", "Mídia em quarentena"},
 	{"notifications", "Notificações e fila de e-mail"},
 	{"administrative_audit", "Auditoria administrativa"},
+	{"admin_access_requests", "Pedidos de acesso administrativo"},
 	{"editorial_revisions", "Revisões editoriais substituídas"},
 }
 
@@ -32,6 +33,8 @@ func retentionTrigger(category string) string {
 		return "Conta a idade do aviso ou da entrega. Para e-mail pendente, conta a entrada na fila."
 	case "administrative_audit":
 		return "Conta a idade dos registros. O histórico editorial mantém ação e data após ocultar motivo e autor."
+	case "admin_access_requests":
+		return "Conta desde o primeiro pedido ainda pendente."
 	case "editorial_revisions":
 		return "Conta a idade das versões substituídas e preserva a versão atual e a publicação."
 	default:
@@ -113,6 +116,10 @@ func (s *Store) Purge(ctx context.Context, now time.Time) (int64, error) {
 	defer tx.Rollback()
 
 	if _, err := tx.ExecContext(ctx, `DELETE FROM sessions_admin WHERE expires_at <= ? OR idle_until <= ?`, now.Unix(), now.Unix()); err != nil {
+		return 0, err
+	}
+	if _, err := tx.ExecContext(ctx, `DELETE FROM admin_access_requests WHERE requested_at <= ? -
+		(SELECT days * 86400 FROM retention_policies WHERE category = 'admin_access_requests')`, now.Unix()); err != nil {
 		return 0, err
 	}
 	if _, err := tx.ExecContext(ctx, `INSERT OR IGNORE INTO request_erasure_log(request_uid, erased_at)

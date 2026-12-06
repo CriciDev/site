@@ -43,12 +43,14 @@ var callbackProblems = map[string]struct {
 func (s *Service) login(w http.ResponseWriter, r *http.Request) {
 	status := http.StatusOK
 	var message string
+	query := r.URL.Query()
 	if !s.enabled() {
 		status = http.StatusServiceUnavailable
-	} else if issue, found := callbackProblems[r.URL.Query().Get("erro")]; found {
+	} else if issue, found := callbackProblems[query.Get("erro")]; found {
 		status, message = issue.status, issue.message
 	}
-	s.render(w, r, status, "Acesso administrativo", loginPage(s.enabled(), safeReturn(r.URL.Query().Get("next")), message))
+	pending := status == http.StatusOK && query.Get("pedido") == "pendente"
+	s.render(w, r, status, "Acesso administrativo", loginPage(s.enabled(), pending, safeReturn(query.Get("next")), message))
 }
 
 func (s *Service) beginOAuth(w http.ResponseWriter, r *http.Request) {
@@ -158,6 +160,11 @@ func (s *Service) completeOAuth(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	token, err := s.createSession(r.Context(), identity, s.token(r, sessionCookie))
+	if errors.Is(err, errAccessPending) {
+		s.cookie(w, sessionCookie, "", -time.Second)
+		http.Redirect(w, r, "/admin/login?pedido=pendente", http.StatusSeeOther)
+		return
+	}
 	if errors.Is(err, sql.ErrNoRows) {
 		callbackError(w, r, "sem-acesso")
 		return

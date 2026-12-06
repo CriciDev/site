@@ -1,6 +1,6 @@
 # Matriz de implementação e aceite
 
-Revisão de 05/12/2026 no fork `gabrielpgava/criciumadevs-site`, branch `feat/community-platform`. O ponto de partida da auditoria foi `bf9cb11`. A numeração acompanha as [68 decisões aprovadas](decisions.md). A [direção visual](visual-direction.md) e os refinamentos posteriores aparecem separadamente.
+Revisão de 05/12/2026 no fork `gabrielpgava/criciumadevs-site`, branch `feat/community-platform`. O ponto de partida da auditoria foi `bf9cb11`. A numeração acompanha as [68 decisões aprovadas](decisions.md). A [direção visual](visual-direction.md) e os refinamentos posteriores aparecem separadamente. O fluxo de pedidos de acesso foi validado em 06/12/2026.
 
 - **V** · Implementado e validado no ambiente local descrito.
 - **P** · Implementado parcialmente ou com uma parte do aceite local ainda sem evidência.
@@ -74,7 +74,7 @@ Revisão de 05/12/2026 no fork `gabrielpgava/criciumadevs-site`, branch `feat/co
 | Decisão | Estado | Evidência e limite |
 | --- | --- | --- |
 | 5.1 · Painel e CMS | V | Menu persistente por papel, dashboard, busca, filtros, paginação, editor e fila de aprovações em navegador e testes HTTP. |
-| 5.2 · GitHub exclusivo | E | Três papéis, identidade recusada, falha do provedor, callback inválido, expiração, revogação e logout verificados com OAuth simulado. Falta configurar o segredo e repetir com o GitHub real. |
+| 5.2 · GitHub exclusivo | E | Login real da conta administradora confirmado no Docker local. Testes com OAuth simulado cobrem os três papéis, pedido pendente, aprovação, revogação, logout e falha do provedor. A OAuth App de produção requer homologação própria. |
 | 5.3 · Papéis fixos | V | Testes com administrador, organizador e editor. Autorização conferida no servidor e na navegação, inclusive acesso por URL direta. |
 | 5.4 · Aprovação | V | Rascunho, revisão, devolução, publicação autorizada e manutenção da revisão pública durante edição. Exercitados com fixtures e testes HTTP. |
 | 5.5 · Central | V | Busca por POST, filtros, atribuição, prioridade, comentários e histórico. Testes de escopo protegem lista, busca, contadores e URLs restritas. |
@@ -115,6 +115,7 @@ Revisão de 05/12/2026 no fork `gabrielpgava/criciumadevs-site`, branch `feat/co
 | Único acervo e agrupamento por evento | V | O contexto de evento restringe ampliação, crédito e lote autorizado. A galeria principal preserva a ordem cronológica. |
 | Conceito visual de 05/12 | V | Formas discretas, marca original, detalhe de terminal, fontes locais, dark e light. Capturas de teste guardadas fora do Git. |
 | Identidade editorial e acesso administrativo | V | Mantenedores e colaboradores no catálogo editorial. Autenticação exclusiva para funções administrativas. |
+| Pedidos de acesso pelo GitHub | V | No navegador com OAuth simulado, uma conta nova ficou pendente e foi bloqueada no painel. A conta administradora aprovou o pedido como Editor e o novo login recebeu esse papel. No Docker com GitHub real, o administrador abriu o contador e a lista de pedidos. |
 | Qualidade aprovada | V | Go, Node, templ e Compose locais. O workflow existente conserva conteúdo e gatilhos. |
 | Remoção e segurança operacional | V | Consultas vigentes bloqueiam arquivo e derivados. Alertas deduplicados por serviço e reconciliação apoiada na autoridade externa. |
 | Guardrails de publicação | E | Integração ao projeto oficial e publicação dependem de homologação e aprovação dos mantenedores. |

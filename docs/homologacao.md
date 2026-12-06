@@ -54,7 +54,7 @@ services:
 ./scripts/homolog compose -f "$CRICIDEV_LAB_DIR/oauth.yml" up -d --wait app
 ```
 
-Entre por `/admin/login` e configure as contas GitHub autorizadas para o ensaio. Teste permissão e revogação no painel. Ao finalizar, pare o ambiente e remova o arquivo de segredos da estação conforme a política local. A OAuth App de produção precisa de cadastro, credenciais e callback HTTPS próprios. [Configuração para implantação](operations.md)
+Entre por `/admin/login` com a conta administradora. Para testar um novo pedido, use uma segunda conta GitHub de homologação. Confira o pedido pendente no dashboard, escolha o papel e confirme o acesso em um novo login. Verifique também a revogação no painel. Ao finalizar, pare o ambiente e remova o arquivo de segredos da estação conforme a política local. A OAuth App de produção precisa de cadastro, credenciais e callback HTTPS próprios. [Configuração para implantação](operations.md)
 
 ## Reiniciar e limpar
 

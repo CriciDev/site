@@ -15,6 +15,7 @@ type dashboardData struct {
 	Analytics        analytics.Summary
 	Requests, Unread int
 	Events, Projects int
+	PendingAccess    int
 	Backup           backup.Info
 	BackupConfigured bool
 	Alerts           []operations.Alert
@@ -63,6 +64,10 @@ func (p *Platform) dashboardData(r *http.Request, stats *analytics.Store) (data 
 		}
 	}
 	if data.User.Role == auth.Admin {
+		data.PendingAccess, err = p.Auth.PendingAccessCount(ctx)
+		if err != nil {
+			return data, err
+		}
 		data.BackupConfigured = p.Backup != nil
 		data.Alerts, err = operations.Alerts(ctx, stats.DB(), data.BackupConfigured, time.Now())
 		data.AlertError = err != nil

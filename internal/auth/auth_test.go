@@ -11,12 +11,12 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"net/url"
-	"os"
 	"strings"
 	"sync"
 	"testing"
 	"time"
 
+	"cricidev/site/db"
 	"cricidev/site/internal/web"
 	_ "modernc.org/sqlite"
 )
@@ -31,14 +31,10 @@ func authDB(t *testing.T) *sql.DB {
 	}
 	t.Cleanup(func() { database.Close() })
 	database.SetMaxOpenConns(1)
-	if _, err := database.Exec(`PRAGMA foreign_keys = ON`); err != nil {
+	if err := db.ApplyLegacy(t.Context(), database); err != nil {
 		t.Fatal(err)
 	}
-	migration, err := os.ReadFile("../../db/migrations/001_admin.sql")
-	if err != nil {
-		t.Fatal(err)
-	}
-	if _, err := database.Exec(string(migration)); err != nil {
+	if err := db.Apply(t.Context(), database); err != nil {
 		t.Fatal(err)
 	}
 	return database
@@ -175,14 +171,60 @@ func TestGitHubOAuthBindsPKCEToBrowserAndUsesStableID(t *testing.T) {
 
 	providerID = 1091
 	callback, browser = start("/admin")
-	denied := request(mux, http.MethodGet, callback, "", nil, browser)
-	deniedPage := request(mux, http.MethodGet, denied.Header().Get("Location"), "", nil)
-	if denied.Code != http.StatusSeeOther || deniedPage.Code != http.StatusForbidden {
-		t.Fatalf("unauthorized ID sharing the authorized user's login got login page %d", deniedPage.Code)
+	waiting := request(mux, http.MethodGet, callback, "", nil, browser, newSession)
+	waitingPage := request(mux, http.MethodGet, waiting.Header().Get("Location"), "", nil)
+	if waiting.Code != http.StatusSeeOther || waiting.Header().Get("Location") != "/admin/login?pedido=pendente" ||
+		waitingPage.Code != http.StatusOK || !strings.Contains(waitingPage.Body.String(), "Pedido de acesso registrado.") {
+		t.Fatalf("a different GitHub ID sharing an administrator's login did not become pending: %d, %s", waiting.Code, waiting.Header().Get("Location"))
 	}
+	if cookie := fromResponse(t, waiting, service.cookieName(sessionCookie)); cookie.MaxAge >= 0 || cookie.Value != "" {
+		t.Fatal("pending GitHub login left a session cookie")
+	}
+	if _, err := service.authenticate(t.Context(), newSession.Value); !errors.Is(err, sql.ErrNoRows) {
+		t.Fatalf("switching to a pending GitHub account left the previous session active: %v", err)
+	}
+	callback, browser = start("/admin")
+	repeated := request(mux, http.MethodGet, callback, "", nil, browser)
+	if repeated.Header().Get("Location") != "/admin/login?pedido=pendente" {
+		t.Fatal("repeated identification did not remain pending")
+	}
+	if count, err := service.PendingAccessCount(t.Context()); err != nil || count != 1 {
+		t.Fatalf("repeated identification produced %d pending requests: %v", count, err)
+	}
+	if hidden := request(mux, http.MethodGet, "/admin/acessos?estado=pendente", "", nil); hidden.Code != http.StatusSeeOther {
+		t.Fatalf("the pending roster is reachable without an approved session: HTTP %d", hidden.Code)
+	}
+
 	var accounts int
 	if err := database.QueryRow(`SELECT COUNT(*) FROM admins`).Scan(&accounts); err != nil || accounts != 1 {
 		t.Fatalf("unapproved OAuth identity changed the roster: %d, %v", accounts, err)
+	}
+	admin, csrf := issueSession(t, service, 413)
+	pending := request(mux, http.MethodGet, "/admin/acessos?estado=pendente", "", nil, admin)
+	if body := pending.Body.String(); pending.Code != http.StatusOK || !strings.Contains(body, "@renamed-login") ||
+		!strings.Contains(body, "GitHub ID 1091") || !strings.Contains(body, "Aprovar acesso") || strings.Contains(body, "GitHub ID 413") {
+		t.Fatal("the pending filter did not render the verified identity and its approval form")
+	}
+	approval := url.Values{"csrf": {csrf}, "github_id": {"1091"}, "pedido": {"1"}}
+	if invalid := request(mux, http.MethodPost, "/admin/acessos", testOrigin, approval, admin); invalid.Code != http.StatusBadRequest {
+		t.Fatalf("approval without a role returned HTTP %d", invalid.Code)
+	}
+	approval.Set("role", Organizer)
+	if approved := request(mux, http.MethodPost, "/admin/acessos", testOrigin, approval, admin); approved.Code != http.StatusSeeOther {
+		t.Fatalf("approval with an explicit role returned HTTP %d", approved.Code)
+	}
+	if count, err := service.PendingAccessCount(t.Context()); err != nil || count != 0 {
+		t.Fatalf("approved request remained pending: %d, %v", count, err)
+	}
+	if stale := request(mux, http.MethodPost, "/admin/acessos", testOrigin, approval, admin); stale.Code != http.StatusConflict {
+		t.Fatalf("duplicate approval returned HTTP %d", stale.Code)
+	}
+	callback, browser = start("/admin")
+	approvedLogin := request(mux, http.MethodGet, callback, "", nil, browser)
+	approvedCookie := fromResponse(t, approvedLogin, service.cookieName(sessionCookie))
+	identity, err = service.authenticate(t.Context(), approvedCookie.Value)
+	if approvedLogin.Header().Get("Location") != "/admin" || err != nil || identity.user.ID != 1091 || identity.user.Role != Organizer {
+		t.Fatalf("approved identity could not enter with the selected role: %+v, %v", identity.user, err)
 	}
 }
 
@@ -281,7 +323,7 @@ func TestSessionExpiryAndBootstrapPreserveAuthorizationHistory(t *testing.T) {
 	if err := service.bootstrap(ctx, []int64{199}); err != nil {
 		t.Fatal(err)
 	}
-	if _, err := service.createSession(ctx, User{ID: 199}, ""); !errors.Is(err, sql.ErrNoRows) {
+	if token, err := service.createSession(ctx, User{ID: 199, Login: "unapproved"}, ""); token != "" || !errors.Is(err, errAccessPending) {
 		t.Fatalf("subsequent bootstrap environment granted new access: %v", err)
 	}
 	if _, err := New(ctx, database, &web.Site{BaseURL: "http://comunidade.example"}, Config{ClientID: "id", ClientSecret: "test"}); err == nil {
@@ -312,7 +354,7 @@ func TestOAuthAttemptExpiryAndRateLimit(t *testing.T) {
 func TestOAuthRolesAndProviderFailure(t *testing.T) {
 	database := authDB(t)
 	service := authService(t, database)
-	if _, err := database.Exec(`INSERT INTO admins(github_id, role, active) VALUES (10, 'organizer', 1), (11, 'editor', 1)`); err != nil {
+	if _, err := database.Exec(`INSERT INTO admins(github_id, role, active) VALUES (10, 'organizer', 1), (11, 'editor', 1), (12, 'editor', 0)`); err != nil {
 		t.Fatal(err)
 	}
 	provider := httptest.NewTLSServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
@@ -324,7 +366,7 @@ func TestOAuthRolesAndProviderFailure(t *testing.T) {
 			}
 			_ = json.NewEncoder(w).Encode(map[string]string{"token_type": "bearer", "access_token": r.FormValue("code")})
 		case "/user":
-			ids := map[string]int64{"admin": 413, "organizer": 10, "editor": 11, "unknown": 12}
+			ids := map[string]int64{"admin": 413, "organizer": 10, "editor": 11, "revoked": 12}
 			name := strings.TrimPrefix(r.Header.Get("Authorization"), "Bearer ")
 			_ = json.NewEncoder(w).Encode(map[string]any{"id": ids[name], "login": "fixture-login"})
 		default:
@@ -350,7 +392,7 @@ func TestOAuthRolesAndProviderFailure(t *testing.T) {
 		{"admin", Admin, "", http.StatusOK},
 		{"organizer", Organizer, "", http.StatusForbidden},
 		{"editor", Editor, "", http.StatusForbidden},
-		{"unknown", "", "sem-acesso", http.StatusForbidden},
+		{"revoked", "", "sem-acesso", http.StatusForbidden},
 		{"offline", "", "github", http.StatusBadGateway},
 	} {
 		t.Run(tc.code, func(t *testing.T) {
@@ -381,6 +423,9 @@ func TestOAuthRolesAndProviderFailure(t *testing.T) {
 				t.Fatalf("role %s got %d on the access directory", tc.role, access.Code)
 			}
 		})
+	}
+	if count, err := service.PendingAccessCount(t.Context()); err != nil || count != 0 {
+		t.Fatalf("provider failure or revoked identity created a pending request: %d, %v", count, err)
 	}
 }
 

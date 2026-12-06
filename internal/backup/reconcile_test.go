@@ -31,6 +31,7 @@ func TestReconcileRestoredDatabaseWithCurrentAccessAndErasures(t *testing.T) {
 	mustExec(t, current, `
 		INSERT INTO admins(github_id, role, active, restricted) VALUES (1, 'admin', 1, 1), (2, 'admin', 1, 1);
 		INSERT INTO sessions_admin VALUES (x'12', 1, 'csrf-sintetico', 1, 1);
+		INSERT INTO admin_access_requests(github_id, login) VALUES (3, 'pedido-sintetico');
 		INSERT INTO admin_requests(uid, type, origin, name, contact, title, description, extra, assignee_id)
 		VALUES ('case-removed', 'privacy', 'web', '', 'synthetic', 'Pedido', '', '', 1),
 		       ('case-moved', 'conduct', 'web', '', '', 'Relato', '', '', 1);
@@ -47,6 +48,7 @@ func TestReconcileRestoredDatabaseWithCurrentAccessAndErasures(t *testing.T) {
 	mustExec(t, current, `VACUUM INTO ?`, snapshot)
 	mustExec(t, current, `
 		UPDATE admins SET active=0, restricted=0 WHERE github_id=1;
+		DELETE FROM admin_access_requests;
 		UPDATE admin_requests SET assignee_id=2 WHERE uid='case-moved';
 		INSERT INTO request_conflicts SELECT id, 1 FROM admin_requests WHERE uid='case-moved';
 		INSERT INTO request_erasure_log VALUES ('case-removed', 99);
@@ -70,6 +72,7 @@ func TestReconcileRestoredDatabaseWithCurrentAccessAndErasures(t *testing.T) {
 		t.Fatal(err)
 	}
 	assertScalar(t, restored, `SELECT count(*) FROM sessions_admin`, 0)
+	assertScalar(t, restored, `SELECT count(*) FROM admin_access_requests`, 0)
 	assertScalar(t, restored, `SELECT count(*) FROM email_outbox`, 0)
 	assertScalar(t, restored, `SELECT count(*) FROM sessions`, 0)
 	assertScalar(t, restored, `SELECT count(*) FROM events`, 0)
@@ -82,6 +85,15 @@ func TestReconcileRestoredDatabaseWithCurrentAccessAndErasures(t *testing.T) {
 	if err := integrity(ctx, restored); err != nil {
 		t.Fatal(err)
 	}
+	mustExec(t, restored, `
+		DROP TRIGGER admin_access_request_authorized;
+		DROP TABLE admin_access_requests;
+		DELETE FROM retention_policies WHERE category='admin_access_requests';
+		DELETE FROM schema_migrations WHERE version=16;`)
+	if err := Reconcile(readOnly)(ctx, restored); err != nil {
+		t.Fatalf("restore of a copy before the access request migration failed: %v", err)
+	}
+	assertScalar(t, restored, `SELECT count(*) FROM admin_access_requests`, 0)
 	mustExec(t, current, `DELETE FROM admin_requests WHERE uid='case-moved'`)
 	if err := Reconcile(readOnly)(ctx, restored); err == nil {
 		t.Fatal("restore accepted an unknown restricted request without an erasure record")

@@ -56,7 +56,7 @@ O projeto usa:
 ## O que tem aqui
 
 - Agenda, calendário pessoal, galeria, materiais, retrospectivas e catálogo oficial em rotas próprias.
-- Painel com autenticação administrativa GitHub, propostas privadas, revisão editorial, retenção, indicadores agregados e alertas operacionais.
+- Painel com autenticação pelo GitHub, aprovação de pedidos de acesso pelos administradores, propostas privadas, revisão editorial, retenção, indicadores agregados e alertas operacionais.
 - Armazenamento local ou S3/R2, atualização diária dos repositórios e cópias cifradas com autoridade externa para reaplicar exclusões e permissões.
 
 ## Estrutura

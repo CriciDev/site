@@ -13,6 +13,8 @@ import (
 	"cricidev/site/pages/layout"
 )
 
+var errAccessPending = errors.New("administrative access request is pending")
+
 func (s *Service) Require(next http.HandlerFunc) http.HandlerFunc {
 	return s.require(next, false)
 }
@@ -132,18 +134,42 @@ func (s *Service) createSession(ctx context.Context, user User, previous string)
 	defer tx.Rollback()
 	var id int64
 	err = tx.QueryRowContext(ctx, `UPDATE admins SET login = ? WHERE github_id = ? AND active = 1 RETURNING github_id`, user.Login, user.ID).Scan(&id)
-	if err != nil {
+	pending := errors.Is(err, sql.ErrNoRows)
+	if pending {
+		result, err := tx.ExecContext(ctx, `INSERT INTO admin_access_requests (github_id, login)
+			SELECT ?, ? WHERE NOT EXISTS (SELECT 1 FROM admins WHERE github_id = ?)
+			ON CONFLICT(github_id) DO UPDATE SET login = excluded.login`, user.ID, user.Login, user.ID)
+		if err != nil {
+			return "", err
+		}
+		count, err := result.RowsAffected()
+		if err != nil {
+			return "", err
+		}
+		if count == 0 {
+			return "", sql.ErrNoRows
+		}
+	} else if err != nil {
 		return "", err
 	}
 	now := time.Now()
 	if _, err := tx.ExecContext(ctx, `DELETE FROM sessions_admin WHERE idle_until <= ? OR expires_at <= ? OR token_hash = ?`, now.Unix(), now.Unix(), digest(previous)); err != nil {
 		return "", err
 	}
-	token := randomToken()
-	if _, err := tx.ExecContext(ctx, `INSERT INTO sessions_admin (token_hash, github_id, csrf, expires_at, idle_until) VALUES (?, ?, ?, ?, ?)`, digest(token), id, randomToken(), now.Add(sessionLifetime).Unix(), now.Add(idleLifetime).Unix()); err != nil {
+	var token string
+	if !pending {
+		token = randomToken()
+		if _, err := tx.ExecContext(ctx, `INSERT INTO sessions_admin (token_hash, github_id, csrf, expires_at, idle_until) VALUES (?, ?, ?, ?, ?)`, digest(token), id, randomToken(), now.Add(sessionLifetime).Unix(), now.Add(idleLifetime).Unix()); err != nil {
+			return "", err
+		}
+	}
+	if err := tx.Commit(); err != nil {
 		return "", err
 	}
-	return token, tx.Commit()
+	if pending {
+		return "", errAccessPending
+	}
+	return token, nil
 }
 
 func (s *Service) authenticate(ctx context.Context, token string) (principal, error) {

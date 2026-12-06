@@ -1,6 +1,6 @@
 # Arquitetura e operação
 
-Elaborado em 04/12/2026. Atualizado em 05/12/2026. A tabela de dados documenta a proposta original. Consulte [produto](product.md), [diagnóstico inicial](audit-2026-12-04.md) e [matriz de aceite](acceptance.md) para o estado verificável da implementação.
+Elaborado em 04/12/2026. Atualizado em 06/12/2026. A tabela de dados documenta a proposta original e refinamentos identificados. Consulte [produto](product.md), [diagnóstico inicial](audit-2026-12-04.md) e [matriz de aceite](acceptance.md) para o estado verificável da implementação.
 
 ## Decisão de base
 
@@ -21,6 +21,12 @@ O modelo mantém cada publicação vinculada a um snapshot. Despublicar retira a
 Registrado em 05/12/2026. Uma cópia cifrada contém o banco e os objetos de sua geração. A restauração usa também a projeção cifrada atual no destino externo, com identidade da instalação, geração e marca durável de alteração pendente. A marca é persistida antes de concluir uma mudança rastreada. A atualização da projeção permite reconciliar exclusões, retenção e autorizações após a perda do estado local. Indisponibilidade, corrupção ou pendência na autoridade impedem a recuperação; leia os requisitos do volume e a sequência em [backup e restauração](backup.md).
 
 Acoplar a marca externa à transação foi necessário porque uma segunda cópia diária do banco abriria uma janela de reintrodução de dados entre a exclusão e a próxima cópia. A chamada de recuperação usa o volume atual como autoridade. O isolamento, a proteção contra restauração de uma versão antiga desse volume e a custódia das chaves fazem parte da configuração operacional.
+
+## ADR 003 · Pedido de acesso pela identidade do GitHub
+
+Registrado em 06/12/2026. O callback verifica a identidade antes de abrir um pedido por ID estável em `admin_access_requests`. Contas pendentes ficam sem sessão administrativa. Um administrador escolhe o papel em **Acessos**. A concessão e a remoção do pedido são atômicas, com auditoria na trilha de acessos.
+
+O pedido guarda ID, nome de usuário e data. Identificações repetidas atualizam o nome e preservam a data. Uma conta inativa continua sob gestão de **Acessos**. A recuperação reaplica as permissões da autoridade atual e descarta os pedidos da cópia para evitar reintroduzir registros expirados. A pessoa pode fazer um novo pedido após a recuperação.
 
 ## Sinais de operação
 
@@ -57,6 +63,7 @@ Handlers validam entrada e respondem HTML SSR/fragmentos HTMX; serviços concent
 | partners | nome, tipo parceiro/apoiador/patrocinador, descrição do apoio, site, logo autorizado, vigência opcional, ordem, publicado |
 | resources | id, título, tipo PDF/link/artigo editorial/tutorial, tema, resumo, chave/URL ou conteúdo autorizado, autor/crédito, autorização, event_id/program_item_id opcionais, estado de publicação |
 | admins / sessions_admin | GitHub user ID único autorizado, papel fixo, ativo, sessão revogável/expiração e vínculo de autenticação |
+| admin_access_requests | ID e nome de usuário confirmados pelo GitHub, data do primeiro pedido pendente |
 | admin_requests | id, tipo, referência à submissão privada, estado, prioridade, responsável, classificação de acesso, origem e datas |
 | request_comments | solicitação, autor administrativo, comentário interno, data e visibilidade |
 | conduct_reports | referência à solicitação restrita, relato privado, contato opcional, contexto, decisão e dados mínimos de acompanhamento |
@@ -73,7 +80,7 @@ Tabelas existentes sessions/events são de analytics: preservar e diferenciar do
 
 ## Administração, segurança e privacidade
 
-Antes de publicar admin, definir bootstrap seguro (sem senha padrão), identidade/autenticação, recuperação, sessões com cookies HttpOnly/Secure/SameSite, expiração e logout, CSRF, controle de acesso servidor a servidor e permissões mínimas. GitHub OAuth é obrigatório e exclusivo para responsáveis administrativos previamente autorizados. Validar ID estável retornado pelo provedor; lista de autorização e papel fixo local; recusar qualquer identidade não cadastrada, desabilitada ou sem papel. Não autorizar por login textual/e-mail/organização, nem provisionar usuário automaticamente. Validar state de uso único, callback e redirect URI, proteção contra CSRF, PKCE quando suportado, escopos mínimos; segredos no servidor, tokens não expostos ao browser ou logs e não persistir token do provedor sem necessidade. Rotacionar sessão após login, verificar papel/estado a cada operação, invalidar sessões após revogação, timeout e logout. Bootstrap inicial por ID autorizado em configuração segura e recuperação administrativa documentada. Sem senha local, Google, SSO entre projetos ou conta de participante. Rate limit para login, analytics e formulários; validar corpo, MIME e tamanho; não aceitar caminhos/HTML/URLs arbitrários; proteção XSS, redirects, upload e travessia de diretório. Logs sem segredos nem contato pessoal; auditoria de alterações e exclusões. Segredos em ambiente/bootstrap; configurações editoriais no admin. HTTPS no proxy, security headers, CSP compatível com templ/HTMX e bibliotecas revisadas. Manter dados privados fora de páginas e caches públicos.
+Antes de publicar admin, definir bootstrap seguro (sem senha padrão), identidade/autenticação, recuperação, sessões com cookies HttpOnly/Secure/SameSite, expiração e logout, CSRF, controle de acesso servidor a servidor e permissões mínimas. O GitHub OAuth confirma a identidade. O painel exige autorização local ativa pelo ID estável e um papel fixo. Identidades novas podem abrir um pedido conforme a ADR 003. Validar state de uso único, callback e redirect URI, proteção contra CSRF, PKCE, escopos mínimos; segredos no servidor, tokens não expostos ao browser ou logs e não persistir token do provedor sem necessidade. Rotacionar sessão após login, verificar papel/estado a cada operação, invalidar sessões após revogação, timeout e logout. Bootstrap inicial por ID autorizado em configuração segura e recuperação administrativa documentada. Sem senha local, Google, SSO entre projetos ou conta de participante. Rate limit para login, analytics e formulários; validar corpo, MIME e tamanho; não aceitar caminhos/HTML/URLs arbitrários; proteção XSS, redirects, upload e travessia de diretório. Logs sem segredos nem contato pessoal; auditoria de alterações e exclusões. Segredos em ambiente/bootstrap; configurações editoriais no admin. HTTPS no proxy, security headers, CSP compatível com templ/HTMX e bibliotecas revisadas. Manter dados privados fora de páginas e caches públicos.
 
 Mídias: não criar tabelas nem CRUD de álbuns; consultar registros publicados por data e contexto de evento (event_id opcional), com índices adequados e paginação estável. Crédito geral por evento e crédito individual. Fotos e PDFs servidos pelo site por interface de armazenamento configurável com implementações local persistente e S3 compatível (incluindo R2), aprovadas na etapa 6. Não gravar no filesystem efêmero nem no Git. Vídeos são exclusivamente links externos autorizados; sem upload/transcodificação/download de vídeos. Evitar autoplay e embeds rastreadores por padrão; validar provedores/URLs sem buscar arbitrariamente endereços internos (SSRF).
 

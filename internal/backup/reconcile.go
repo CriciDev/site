@@ -29,9 +29,6 @@ func (a *Authority) Reconcile(ctx context.Context, restored *sql.DB) error {
 	if !legacy && (old.instance != stamp.instance || old.generation > stamp.generation) {
 		return errors.New("a autoridade externa não confirma a origem ou geração do backup")
 	}
-	if err := migrations.Apply(ctx, restored); err != nil {
-		return err
-	}
 	path, err := databasePath(ctx, restored)
 	if err != nil {
 		return err
@@ -62,6 +59,9 @@ func Reconcile(authority *sql.DB) func(context.Context, *sql.DB) error {
 }
 
 func reconcileFrom(ctx context.Context, restored *sql.DB, path string, projected, legacy bool) (resultErr error) {
+	if err := migrations.Apply(ctx, restored); err != nil {
+		return err
+	}
 	address, err := sqliteAddress(path, "ro")
 	if err != nil {
 		return err
@@ -191,6 +191,7 @@ func readRemovals(ctx context.Context, tx *sql.Tx) ([]content.Removal, error) {
 
 const reconcileSQL = `
 DELETE FROM main.sessions_admin;
+DELETE FROM main.admin_access_requests;
 DELETE FROM main.email_outbox;
 DELETE FROM main.request_notifications;
 DELETE FROM main.backup_runs WHERE state = 'running';

@@ -23,7 +23,7 @@ func TestRetentionExpiresEachClassAndKeepsHeldAndPublicRecords(t *testing.T) {
 	old := now.AddDate(0, 0, -10)
 	recent := now.AddDate(0, 0, -1)
 	admin := auth.User{ID: 1, Role: auth.Admin}
-	for _, category := range []string{"analytics", "editorial_revisions", "administrative_audit", "notifications"} {
+	for _, category := range []string{"analytics", "editorial_revisions", "administrative_audit", "admin_access_requests", "notifications"} {
 		previous, err := store.RetentionDays(ctx, category)
 		if err != nil {
 			t.Fatal(err)
@@ -50,6 +50,8 @@ func TestRetentionExpiresEachClassAndKeepsHeldAndPublicRecords(t *testing.T) {
 	exec(`UPDATE email_outbox SET failed_at = ? WHERE request_id = ? AND recipient_id = 2`, old.Unix(), pending)
 	exec(`INSERT INTO admin_access_audit (github_id, action, role, active, restricted, created_at)
 		VALUES (1, 'update', 'admin', 1, 0, ?)`, old.Unix())
+	exec(`INSERT INTO admin_access_requests (github_id, login, requested_at)
+		VALUES (41, 'pedido-antigo', ?), (42, 'pedido-recente', ?)`, old.Unix(), recent.Unix())
 	exec(`INSERT INTO sessions (id, path, started_at, last_seen_at) VALUES
 		('old', '/', ?, ?), ('recent', '/', ?, ?)`, old.Format(time.RFC3339), old.Format(time.RFC3339), recent.Format(time.RFC3339), recent.Format(time.RFC3339))
 	exec(`INSERT INTO events (id, type, session_id, path, created_at) VALUES
@@ -78,6 +80,8 @@ func TestRetentionExpiresEachClassAndKeepsHeldAndPublicRecords(t *testing.T) {
 		{`SELECT count(DISTINCT request_id) FROM request_notifications WHERE request_id IN (?, ?)`, []any{held, recentRequest}, 2},
 		{`SELECT count(DISTINCT request_id) FROM email_outbox WHERE request_id IN (?, ?)`, []any{held, recentRequest}, 2},
 		{`SELECT count(*) FROM admin_access_audit`, nil, 0},
+		{`SELECT count(*) FROM admin_access_requests WHERE github_id = 41`, nil, 0},
+		{`SELECT count(*) FROM admin_access_requests WHERE github_id = 42`, nil, 1},
 		{`SELECT count(*) FROM sessions WHERE id = 'recent'`, nil, 1},
 		{`SELECT count(*) FROM sessions WHERE id = 'old'`, nil, 0},
 		{`SELECT count(*) FROM events WHERE id = 'old'`, nil, 0},

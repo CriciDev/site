@@ -14,6 +14,9 @@ templ dashboardPage(data dashboardData) {
 			<div><dt>Projetos publicados</dt><dd>{ fmt.Sprint(data.Projects) }</dd></div>
 			<div><dt><a href="/admin/solicitacoes">Suas solicitações</a></dt><dd>{ fmt.Sprint(data.Requests) }</dd></div>
 			<div><dt><a href="/admin/solicitacoes?notificacoes=1">Notificações não lidas</a></dt><dd>{ fmt.Sprint(data.Unread) }</dd></div>
+			if data.User.Role == auth.Admin {
+				<div><dt><a href="/admin/acessos?estado=pendente">Pedidos de acesso pendentes</a></dt><dd>{ fmt.Sprint(data.PendingAccess) }</dd></div>
+			}
 		</dl>
 		<h2>Acessos nos últimos 30 dias</h2>
 		<dl class="dashboardStats">
