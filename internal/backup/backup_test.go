@@ -221,4 +221,71 @@ func TestBackupDailyClaimSurvivesProcessRestart(t *testing.T) {
 	}
 }
 
+func TestBackupWorkerRunsDailySlot(t *testing.T) {
+	service, _ := newBackupFixture(t)
+	ctx, cancel := context.WithTimeout(t.Context(), 10*time.Second)
+	done := make(chan struct{})
+	go func() {
+		defer close(done)
+		service.Run(ctx)
+	}()
+	defer func() {
+		cancel()
+		<-done
+	}()
+	poll := time.NewTicker(10 * time.Millisecond)
+	defer poll.Stop()
+	for ctx.Err() == nil {
+		status, err := service.Status(ctx)
+		if err != nil || status.State == "error" {
+			t.Fatalf("backup diário: %+v %v", status, err)
+		}
+		if status.State == "verified" {
+			assertScalar(t, service.db, `SELECT count(*) FROM backup_runs WHERE slot LIKE 'day-%' AND state='verified'`, 1)
+			return
+		}
+		select {
+		case <-ctx.Done():
+		case <-poll.C:
+		}
+	}
+	t.Fatal("o worker não executou o slot diário")
+}
+
+func TestInterruptedBackupRemovesStagingAndCanRetry(t *testing.T) {
+	service, _ := newBackupFixture(t)
+	open := service.storage.Open
+	ctx, cancel := context.WithCancel(t.Context())
+	defer cancel()
+	service.storage.Open = func(ctx context.Context, object Object) (io.ReadCloser, error) {
+		cancel()
+		return open(ctx, object)
+	}
+	first, err := service.Backup(ctx)
+	if err == nil || first.State != "error" {
+		t.Fatalf("backup interrompido foi confirmado: %+v %v", first, err)
+	}
+	for _, dir := range []string{service.config.LocalDir, service.config.ExternalDir} {
+		entries, err := os.ReadDir(dir)
+		if err != nil || len(entries) != 0 {
+			t.Fatalf("backup interrompido deixou arquivos parciais: %d %v", len(entries), err)
+		}
+	}
+	stale := filepath.Join(service.config.LocalDir, ".snapshot-123")
+	if err := os.Mkdir(stale, 0o700); err != nil {
+		t.Fatal(err)
+	}
+	old := time.Now().Add(-5 * time.Hour)
+	if err := os.Chtimes(stale, old, old); err != nil {
+		t.Fatal(err)
+	}
+	service.storage.Open = open
+	if next, err := service.Backup(t.Context()); err != nil || next.State != "verified" {
+		t.Fatalf("nova tentativa após interrupção: %+v %v", next, err)
+	}
+	if _, err := os.Stat(stale); !errors.Is(err, os.ErrNotExist) {
+		t.Fatalf("snapshot interrompido permaneceu no destino local: %v", err)
+	}
+}
+
 func acceptSynthetic(context.Context, *sql.DB) error { return nil }

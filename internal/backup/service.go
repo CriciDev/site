@@ -17,6 +17,7 @@ import (
 const archivePrefix = "cricidev-"
 const archiveSuffix = ".crdb"
 const archiveTime = "20060102T150405.000000000Z"
+const stageMaintenance = "retenção de cópias e temporários"
 
 var ErrBusy = errors.New("backup em andamento")
 
@@ -27,6 +28,7 @@ type Config struct {
 	AppVersion    string
 	Hour          int
 	RetentionDays int
+	Authority     *Authority
 }
 
 type Info struct {
@@ -112,6 +114,25 @@ func (s *Service) Run(ctx context.Context) {
 	}
 }
 
+func (s *Service) RunAuthority(ctx context.Context) {
+	if s.config.Authority != nil {
+		s.config.Authority.run(ctx, s.db)
+	}
+}
+
+func (s *Service) CheckAuthority(ctx context.Context) error {
+	if s.config.Authority != nil {
+		if err := s.config.Authority.Check(); err != nil {
+			return err
+		}
+	}
+	info, err := s.Status(ctx)
+	if err == nil && info.Stage == stageMaintenance {
+		err = errors.New("a manutenção dos arquivos de backup falhou")
+	}
+	return err
+}
+
 func (s *Service) Backup(ctx context.Context) (Info, error) {
 	now := time.Now()
 	info, err := s.run(ctx, "manual-"+now.UTC().Format(archiveTime), now)
@@ -150,6 +171,7 @@ func (s *Service) run(ctx context.Context, slot string, now time.Time) (Info, er
 	job, cancel := context.WithTimeout(ctx, 3*time.Hour)
 	defer cancel()
 	info := Info{Name: name, State: "error", StartedAt: now, Stage: "snapshot"}
+	maintenanceErr := pruneInterrupted(job, s.config.LocalDir, now.Add(-4*time.Hour))
 	temporary, err := capture(job, s.db, s.storage, s.config.AppVersion, s.aead, s.config.LocalDir, now)
 	if err == nil {
 		defer os.Remove(temporary)
@@ -159,6 +181,13 @@ func (s *Service) run(ctx context.Context, slot string, now time.Time) (Info, er
 	if err == nil {
 		info.State = "verified"
 		info.Stage = "verificado"
+		if s.config.RetentionDays > 0 {
+			maintenanceErr = errors.Join(maintenanceErr, s.prune(job, now.AddDate(0, 0, -s.config.RetentionDays)))
+		}
+		if maintenanceErr != nil {
+			info.Stage = stageMaintenance
+			err = errors.New("cópia externa verificada; a manutenção dos arquivos falhou")
+		}
 	}
 	info.FinishedAt = time.Now()
 	update, stop := context.WithTimeout(context.WithoutCancel(ctx), 5*time.Second)
@@ -167,12 +196,6 @@ func (s *Service) run(ctx context.Context, slot string, now time.Time) (Info, er
 		info.State, info.FinishedAt.Unix(), info.FinishedAt.Add(30*time.Minute).Unix(), info.Bytes, info.Stage, slot, name)
 	if err != nil || recordErr != nil {
 		return info, errors.Join(err, recordErr)
-	}
-	if s.config.RetentionDays > 0 {
-		before := now.AddDate(0, 0, -s.config.RetentionDays)
-		if err := s.prune(job, before); err != nil {
-			log.Print("backup verificado, com falha na retenção do destino")
-		}
 	}
 	return info, nil
 }
@@ -216,6 +239,9 @@ func (s *Service) copyArchive(ctx context.Context, temporary, name string) (int6
 		return 0, err
 	}
 	if err := s.checkExternal(); err != nil {
+		return 0, err
+	}
+	if err := pruneInterrupted(ctx, s.config.ExternalDir, time.Now().Add(-4*time.Hour)); err != nil {
 		return 0, err
 	}
 	copyFile, err := os.CreateTemp(s.config.ExternalDir, ".backup-")
@@ -282,6 +308,41 @@ func prune(ctx context.Context, dir string, before time.Time) error {
 		created, err := time.Parse(archiveTime, strings.TrimSuffix(strings.TrimPrefix(name, archivePrefix), archiveSuffix))
 		if err == nil && created.Before(before) {
 			if err := os.Remove(filepath.Join(dir, name)); err != nil {
+				return err
+			}
+		}
+	}
+	return nil
+}
+
+func pruneInterrupted(ctx context.Context, dir string, before time.Time) error {
+	const archiveTemp = ".backup-"
+	const snapshotTemp = ".snapshot-"
+	items, err := os.ReadDir(dir)
+	if err != nil {
+		return err
+	}
+	for _, item := range items {
+		if err := ctx.Err(); err != nil {
+			return err
+		}
+		name := item.Name()
+		prefix := archiveTemp
+		if item.IsDir() {
+			prefix = snapshotTemp
+		} else if !item.Type().IsRegular() {
+			continue
+		}
+		suffix, matches := strings.CutPrefix(name, prefix)
+		if !matches || suffix == "" || strings.Trim(suffix, "0123456789") != "" {
+			continue
+		}
+		info, err := item.Info()
+		if err != nil {
+			return err
+		}
+		if info.ModTime().Before(before) {
+			if err := os.RemoveAll(filepath.Join(dir, name)); err != nil {
 				return err
 			}
 		}

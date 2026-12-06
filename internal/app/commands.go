@@ -10,6 +10,7 @@ import (
 	"time"
 
 	"cricidev/site/internal/backup"
+	"cricidev/site/internal/content"
 	"cricidev/site/internal/media"
 )
 
@@ -36,16 +37,23 @@ func migrateMedia(ctx context.Context, target string) error {
 	if _, err := os.Stat(dbPath); err != nil {
 		return err
 	}
-	db, _, err := openState(ctx, dbPath)
+	cfg, err := loadBackupConfig()
 	if err != nil {
 		return err
 	}
-	defer db.Close()
+	db, _, closeState, err := openStateWithBackup(ctx, dbPath, cfg)
+	if err != nil {
+		return err
+	}
+	defer closeState()
 	files, err := media.New(ctx, db, mediaConfig(dbPath))
 	if err != nil {
 		return err
 	}
 	count, err := files.CopyToBackend(ctx, target)
+	if err == nil && cfg != nil {
+		err = cfg.Authority.Sync(ctx, db)
+	}
 	if err == nil {
 		fmt.Printf("%d registros conferidos e migrados para %s.\n", count, target)
 	}
@@ -84,11 +92,11 @@ func runBackup(ctx context.Context) error {
 	if _, err := os.Stat(dbPath); err != nil {
 		return err
 	}
-	db, _, err := openState(ctx, dbPath)
+	db, _, closeState, err := openStateWithBackup(ctx, dbPath, cfg)
 	if err != nil {
 		return err
 	}
-	defer db.Close()
+	defer closeState()
 	files, err := media.New(ctx, db, mediaConfig(dbPath))
 	if err != nil {
 		return err
@@ -116,17 +124,20 @@ func runRestore(ctx context.Context, archive, target string) error {
 	if filepath.Dir(newPath) == filepath.Dir(current) {
 		return errors.New("use um diretório separado para o banco e os objetos da restauração")
 	}
-	authorityPath := os.Getenv("BACKUP_ERASURE_DB")
-	if authorityPath == "" {
-		return errors.New("configure BACKUP_ERASURE_DB com a base autoritativa de exclusões")
-	}
-	authority, err := backup.ReadOnlyDB(ctx, authorityPath)
+	key := os.Getenv("BACKUP_KEY")
+	authority, err := backup.OpenAuthority(ctx, os.Getenv("BACKUP_EXTERNAL_DIR"), key)
 	if err != nil {
 		return err
 	}
 	defer authority.Close()
+	if err := authority.CheckLocalPaths(filepath.Dir(newPath)); err != nil {
+		return err
+	}
 	targetMedia := mediaConfig(newPath)
 	targetMedia.LocalDir = env("RESTORE_MEDIA_DIR", filepath.Join(filepath.Dir(newPath), "media"))
+	if err := authority.CheckLocalPaths(targetMedia.LocalDir); err != nil {
+		return err
+	}
 	if targetMedia.S3Bucket != "" || targetMedia.Backend == "s3" {
 		targetMedia.S3Bucket = env("RESTORE_MEDIA_S3_BUCKET", targetMedia.S3Bucket)
 		targetMedia.S3Prefix = env("RESTORE_MEDIA_S3_PREFIX", targetMedia.S3Prefix)
@@ -140,7 +151,8 @@ func runRestore(ctx context.Context, archive, target string) error {
 	if err != nil {
 		return err
 	}
-	info, err := backup.Restore(ctx, archive, newPath, os.Getenv("BACKUP_KEY"), backup.MediaStorage(files), backup.Reconcile(authority))
+	ctx = content.WithReferenceOrigin(ctx, os.Getenv("PUBLIC_URL"))
+	info, err := backup.Restore(ctx, archive, newPath, key, backup.MediaStorage(files), authority.Reconcile)
 	if err == nil {
 		fmt.Printf("Arquivo %s restaurado com schema %d. Abra o ambiente isolado para conferir os fluxos.\n", info.Name, info.SchemaVersion)
 	}

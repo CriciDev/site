@@ -4,6 +4,7 @@ import (
 	"context"
 	"database/sql"
 	"errors"
+	"log"
 	"net"
 	"net/url"
 	"os"
@@ -11,6 +12,7 @@ import (
 	"runtime/debug"
 	"strconv"
 	"strings"
+	"time"
 
 	migrations "cricidev/site/db"
 	"cricidev/site/internal/agenda"
@@ -82,13 +84,16 @@ func loadBackupConfig() (*backup.Config, error) {
 	if local == "" && external == "" && key == "" {
 		return nil, nil
 	}
+	if local == "" || external == "" || key == "" {
+		return nil, errors.New("configure os destinos local e externo e BACKUP_KEY para ativar a recuperação")
+	}
 	hour, err := strconv.Atoi(env("BACKUP_HOUR", "3"))
-	if err != nil {
+	if err != nil || hour < 0 || hour > 23 {
 		return nil, errors.New("BACKUP_HOUR deve ser um inteiro entre 0 e 23")
 	}
 	retention, err := strconv.Atoi(env("BACKUP_RETENTION_DAYS", "0"))
-	if err != nil {
-		return nil, errors.New("BACKUP_RETENTION_DAYS deve ser um inteiro não negativo")
+	if err != nil || retention < 0 || retention > 3650 {
+		return nil, errors.New("BACKUP_RETENTION_DAYS deve ser um inteiro entre 0 e 3650")
 	}
 	return &backup.Config{LocalDir: local, ExternalDir: external, Key: key, AppVersion: appVersion(), Hour: hour, RetentionDays: retention}, nil
 }
@@ -119,6 +124,48 @@ func appVersion() string {
 }
 
 func openState(ctx context.Context, path string) (*sql.DB, *analytics.Store, error) {
+	return openStateDB(ctx, path, nil)
+}
+
+func openStateWithBackup(ctx context.Context, path string, cfg *backup.Config) (*sql.DB, *analytics.Store, func(), error) {
+	var authority *backup.Authority
+	var err error
+	if cfg != nil {
+		authority, err = backup.OpenAuthority(ctx, cfg.ExternalDir, cfg.Key)
+		if err != nil {
+			return nil, nil, nil, err
+		}
+		if err := authority.CheckLocalPaths(filepath.Dir(path), path, mediaConfig(path).LocalDir, cfg.LocalDir); err != nil {
+			_ = authority.Close()
+			return nil, nil, nil, err
+		}
+	}
+	db, store, err := openStateDB(ctx, path, authority)
+	if err != nil {
+		if authority != nil {
+			_ = authority.Close()
+		}
+		return nil, nil, nil, err
+	}
+	if authority != nil {
+		cfg.Authority = authority
+	}
+	return db, store, func() {
+		if authority != nil {
+			flush, stop := context.WithTimeout(context.Background(), 15*time.Second)
+			if err := authority.Sync(flush, db); err != nil {
+				log.Print("falha ao sincronizar a autoridade externa na parada")
+			}
+			stop()
+		}
+		_ = db.Close()
+		if authority != nil {
+			_ = authority.Close()
+		}
+	}, nil
+}
+
+func openStateDB(ctx context.Context, path string, authority *backup.Authority) (*sql.DB, *analytics.Store, error) {
 	absolute, err := filepath.Abs(path)
 	if err != nil {
 		return nil, nil, err
@@ -136,11 +183,25 @@ func openState(ctx context.Context, path string) (*sql.DB, *analytics.Store, err
 	uri := url.URL{Scheme: "file", Path: "/" + strings.TrimPrefix(filepath.ToSlash(absolute), "/")}
 	params := url.Values{"_pragma": {"foreign_keys(1)", "busy_timeout(5000)", "secure_delete(1)"}}
 	uri.RawQuery = params.Encode()
-	db, err := sql.Open("sqlite", uri.String())
+	var db *sql.DB
+	if authority == nil {
+		db, err = sql.Open("sqlite", uri.String())
+	} else {
+		db = authority.OpenDB(uri.String())
+	}
 	if err != nil {
 		return nil, nil, err
 	}
 	db.SetMaxOpenConns(1)
+	if authority == nil {
+		err = backup.RequireUnenrolled(ctx, db)
+	} else {
+		err = authority.Prepare(ctx, db)
+	}
+	if err != nil {
+		_ = db.Close()
+		return nil, nil, err
+	}
 	store := analytics.NewStore(db)
 	if err := store.Migrate(ctx); err != nil {
 		_ = db.Close()
@@ -149,6 +210,12 @@ func openState(ctx context.Context, path string) (*sql.DB, *analytics.Store, err
 	if err := migrations.Apply(ctx, db); err != nil {
 		_ = db.Close()
 		return nil, nil, err
+	}
+	if authority != nil {
+		if err := authority.Sync(ctx, db); err != nil {
+			_ = db.Close()
+			return nil, nil, err
+		}
 	}
 	return db, store, nil
 }
