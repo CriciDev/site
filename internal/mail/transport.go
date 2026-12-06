@@ -89,6 +89,12 @@ func (t transport) connect(ctx context.Context, cfg settings) (net.Conn, error) 
 }
 
 func (t transport) send(ctx context.Context, cfg settings, recipient string, message []byte, beforeContent func() error) error {
+	return t.withClient(ctx, cfg, func(client *smtp.Client) error {
+		return sendMessage(client, cfg.Sender, recipient, message, beforeContent)
+	})
+}
+
+func (t transport) withClient(ctx context.Context, cfg settings, task func(*smtp.Client) error) error {
 	ctx, cancel := context.WithTimeout(ctx, deliveryTimeout)
 	defer cancel()
 	raw, err := t.connect(ctx, cfg)
@@ -129,7 +135,11 @@ func (t transport) send(ctx context.Context, cfg settings, recipient string, mes
 			return err
 		}
 	}
-	if err := client.Mail(cfg.Sender); err != nil {
+	return task(client)
+}
+
+func sendMessage(client *smtp.Client, sender, recipient string, message []byte, beforeContent func() error) error {
+	if err := client.Mail(sender); err != nil {
 		return err
 	}
 	if err := client.Rcpt(recipient); err != nil {

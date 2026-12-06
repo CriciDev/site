@@ -35,6 +35,7 @@ type Service struct {
 	testRecipients   []string
 	recipientAllowed func(context.Context, int64, int64) (bool, error)
 	send             func(context.Context, settings, string, []byte, func() error) error
+	relay            transport
 	testMu           sync.Mutex
 	nextTest         time.Time
 }
@@ -105,7 +106,8 @@ func New(db *sql.DB, site *web.Site, cfg Config, recipientAllowed func(context.C
 			return nil, err
 		}
 	}
-	s.send = transport{private: s.private, resolve: resolveRelay, dial: dialRelay}.send
+	s.relay = transport{private: s.private, resolve: resolveRelay, dial: dialRelay}
+	s.send = s.relay.send
 	return s, nil
 }
 

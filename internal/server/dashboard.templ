@@ -8,39 +8,18 @@ import (
 templ dashboardPage(data dashboardData) {
 	<section class="shell section stack">
 		<h1>Painel administrativo</h1>
-		<nav aria-label="Administração">
-			<ul>
-				<li><a href="/admin/conteudo">Conteúdo editorial</a></li>
-				<li><a href="/admin/aprovacoes">Aprovações</a></li>
-				<li><a href="/admin/solicitacoes">Solicitações</a></li>
-				<li><a href="/admin/smtp/entregas">Entregas de e-mail</a></li>
-				if data.User.Role == auth.Admin || data.User.Role == auth.Organizer {
-					<li><a href="/admin/midia/enviar">Receber mídia ou material</a></li>
-				}
-				if data.User.Role == auth.Admin {
-					<li><a href="/admin/acessos">Acessos administrativos</a></li>
-					<li><a href="/admin/smtp">Configuração de SMTP</a></li>
-					<li><a href="/admin/retencao">Retenção de dados</a></li>
-					<li><a href="/admin/uploads">Limites de upload</a></li>
-				}
-			</ul>
-		</nav>
-		<form method="post" action="/admin/sair">
-			<input type="hidden" name="csrf" value={ data.CSRF }/>
-			<button class="button buttonSecondary" type="submit">Sair</button>
-		</form>
-		<h2>Operação</h2>
-		<dl>
-			<dt>Eventos públicos</dt><dd>{ fmt.Sprint(data.Events) }</dd>
-			<dt>Projetos oficiais publicados</dt><dd>{ fmt.Sprint(data.Projects) }</dd>
-			<dt>Solicitações disponíveis para você</dt><dd>{ fmt.Sprint(data.Requests) }</dd>
-			<dt>Notificações não lidas</dt><dd>{ fmt.Sprint(data.Unread) }</dd>
+		<h2>Atividade da comunidade</h2>
+		<dl class="dashboardStats">
+			<div><dt>Eventos públicos</dt><dd>{ fmt.Sprint(data.Events) }</dd></div>
+			<div><dt>Projetos publicados</dt><dd>{ fmt.Sprint(data.Projects) }</dd></div>
+			<div><dt><a href="/admin/solicitacoes">Suas solicitações</a></dt><dd>{ fmt.Sprint(data.Requests) }</dd></div>
+			<div><dt><a href="/admin/solicitacoes?notificacoes=1">Notificações não lidas</a></dt><dd>{ fmt.Sprint(data.Unread) }</dd></div>
 		</dl>
 		<h2>Acessos nos últimos 30 dias</h2>
-		<dl>
-			<dt>Sessões medidas</dt><dd>{ fmt.Sprint(data.Analytics.Sessions) }</dd>
-			<dt>Visualizações de página</dt><dd>{ fmt.Sprint(data.Analytics.Pageviews) }</dd>
-			<dt>Cliques para WhatsApp</dt><dd>{ fmt.Sprint(data.Analytics.WhatsAppClicks) }</dd>
+		<dl class="dashboardStats">
+			<div><dt>Sessões medidas</dt><dd>{ fmt.Sprint(data.Analytics.Sessions) }</dd></div>
+			<div><dt>Visualizações de página</dt><dd>{ fmt.Sprint(data.Analytics.Pageviews) }</dd></div>
+			<div><dt>Cliques para WhatsApp</dt><dd>{ fmt.Sprint(data.Analytics.WhatsAppClicks) }</dd></div>
 		</dl>
 		<p class="muted">A contagem mede o clique no link do WhatsApp. A entrada no grupo acontece no próprio aplicativo.</p>
 		if len(data.Analytics.Pages) > 0 {
@@ -57,18 +36,33 @@ templ dashboardPage(data dashboardData) {
 			</div>
 		}
 		if data.User.Role == auth.Admin {
-			<h2>Backups</h2>
-			if data.BackupConfigured {
-				<p>{ backupState(data.Backup.State) }</p>
-				if data.Backup.Stage != "" && data.Backup.State == "error" {
-					<p class="muted">{ data.Backup.Stage }</p>
+			<section id="operacao" class="stack" aria-labelledby="operacaoTitulo">
+				<h2 id="operacaoTitulo">Operação</h2>
+				if len(data.Alerts) > 0 {
+					<ul class="entryList">
+						for _, alert := range data.Alerts {
+							<li class="entryRow"><div><strong>{ alert.Title }</strong><p>{ alert.Message }</p></div></li>
+						}
+					</ul>
+				} else if !data.AlertError {
+					<p class="muted">Nenhum alerta ativo registrado.</p>
 				}
-				if !data.Backup.FinishedAt.IsZero() {
-					<p class="muted">{ data.Backup.FinishedAt.UTC().Format("02/01/2006 15:04 UTC") }</p>
+				if data.AlertError {
+					<p class="notice noticeError" role="alert">Não foi possível carregar todos os dados de operação.</p>
 				}
-			} else {
-				<p class="muted">Destino e chave de backup aguardam configuração da infraestrutura.</p>
-			}
+				<h3>Última execução de backup</h3>
+				if data.BackupConfigured {
+					<p>{ backupState(data.Backup.State) }</p>
+					if data.Backup.Stage != "" && data.Backup.State == "error" {
+						<p class="muted">{ data.Backup.Stage }</p>
+					}
+					if !data.Backup.FinishedAt.IsZero() {
+						<p class="muted">{ data.Backup.FinishedAt.UTC().Format("02/01/2006 15:04 UTC") }</p>
+					}
+				} else {
+					<p class="muted">Destino e chave de backup aguardam configuração da infraestrutura.</p>
+				}
+			</section>
 		}
 	</section>
 }

@@ -7,6 +7,7 @@ import (
 	"cricidev/site/internal/analytics"
 	"cricidev/site/internal/auth"
 	"cricidev/site/internal/backup"
+	"cricidev/site/internal/operations"
 	"cricidev/site/internal/web"
 )
 
@@ -16,7 +17,8 @@ type dashboardData struct {
 	Events, Projects int
 	Backup           backup.Info
 	BackupConfigured bool
-	CSRF             string
+	Alerts           []operations.Alert
+	AlertError       bool
 	User             auth.User
 }
 
@@ -33,7 +35,7 @@ func (p *Platform) dashboard(stats *analytics.Store) http.HandlerFunc {
 
 func (p *Platform) dashboardData(r *http.Request, stats *analytics.Store) (data dashboardData, err error) {
 	ctx := r.Context()
-	data.User, data.CSRF = auth.Current(r), auth.CSRF(r)
+	data.User = auth.Current(r)
 	data.Analytics, err = stats.Summary(ctx, time.Now().AddDate(0, 0, -30))
 	if err != nil {
 		return data, err
@@ -60,11 +62,16 @@ func (p *Platform) dashboardData(r *http.Request, stats *analytics.Store) (data 
 			data.Projects++
 		}
 	}
-	if data.User.Role == auth.Admin && p.Backup != nil {
-		data.BackupConfigured = true
-		data.Backup, err = p.Backup.Status(ctx)
+	if data.User.Role == auth.Admin {
+		data.BackupConfigured = p.Backup != nil
+		data.Alerts, err = operations.Alerts(ctx, stats.DB(), data.BackupConfigured, time.Now())
+		data.AlertError = err != nil
+		if data.BackupConfigured {
+			data.Backup, err = p.Backup.Status(ctx)
+			data.AlertError = data.AlertError || err != nil
+		}
 	}
-	return data, err
+	return data, nil
 }
 
 func backupState(state string) string {

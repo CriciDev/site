@@ -44,7 +44,7 @@ func openCatalog(t *testing.T) (*sql.DB, *content.Store) {
 }
 
 func TestGitHubCacheDailyFallbackAndVisibility(t *testing.T) {
-	conn, _ := openCatalog(t)
+	conn, store := openCatalog(t)
 	var requests atomic.Int64
 	var mode atomic.Int32
 	mock := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
@@ -127,9 +127,15 @@ func TestGitHubCacheDailyFallbackAndVisibility(t *testing.T) {
 	if err := cache.refresh(ctx, names); err != nil || requests.Load() != initialRequests+1 {
 		t.Fatalf("job ignorou intervalo de nova tentativa: %v, chamadas=%d", err, requests.Load())
 	}
+	if err := cache.CheckRefresh(ctx, store); err != nil {
+		t.Fatalf("uma falha transitória não deveria gerar alerta: %v", err)
+	}
+	now = now.Add(13 * time.Hour)
+	if err := cache.CheckRefresh(ctx, store); err == nil {
+		t.Fatal("cache com falha e sem atualização há mais de 36 horas deveria gerar alerta")
+	}
 
 	mode.Store(2)
-	now = now.Add(time.Hour)
 	if err := cache.refresh(ctx, names); err != nil || requests.Load() != initialRequests+2 {
 		t.Fatalf("consultou endpoints de repositório privado: %v, chamadas=%d", err, requests.Load())
 	}
@@ -138,5 +144,8 @@ func TestGitHubCacheDailyFallbackAndVisibility(t *testing.T) {
 	}
 	if err := conn.QueryRow("SELECT payload_json FROM github_public_cache").Scan(&payload); err != nil || payload != "" {
 		t.Fatalf("cópia de repositório privado não eliminada: %q, %v", payload, err)
+	}
+	if err := cache.CheckRefresh(ctx, store); err != nil {
+		t.Fatalf("repositório privado deve sair do cache e dos alertas: %v", err)
 	}
 }

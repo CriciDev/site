@@ -36,9 +36,17 @@ func NewCache(db *sql.DB) *Cache {
 }
 
 func (cache *Cache) Refresh(ctx context.Context, store *content.Store) error {
-	projects, err := store.ListPublic(ctx, "project")
+	names, err := publicRepositories(ctx, store)
 	if err != nil {
 		return err
+	}
+	return cache.refresh(ctx, names)
+}
+
+func publicRepositories(ctx context.Context, store *content.Store) ([]string, error) {
+	projects, err := store.ListPublic(ctx, "project")
+	if err != nil {
+		return nil, err
 	}
 	var names []string
 	seen := make(map[string]bool)
@@ -48,7 +56,7 @@ func (cache *Cache) Refresh(ctx context.Context, store *content.Store) error {
 		}
 		repos, err := repositories(project.Fields["repositories"])
 		if err != nil {
-			return err
+			return nil, err
 		}
 		for _, name := range repos {
 			key := strings.ToLower(name)
@@ -59,7 +67,31 @@ func (cache *Cache) Refresh(ctx context.Context, store *content.Store) error {
 		}
 	}
 	slices.Sort(names)
-	return cache.refresh(ctx, names)
+	return names, nil
+}
+
+func (cache *Cache) CheckRefresh(ctx context.Context, store *content.Store) error {
+	names, err := publicRepositories(ctx, store)
+	if err != nil {
+		return err
+	}
+	now := cache.now()
+	stale := now.Add(-36 * time.Hour).Unix()
+	for _, name := range names {
+		var failed bool
+		err := cache.db.QueryRowContext(ctx, `SELECT
+			(state IN ('unavailable', 'throttled') AND (
+				attempts >= 3 OR (failure_since > 0 AND failure_since <= ?) OR (fetched_at > 0 AND fetched_at <= ?)))
+			OR (state = 'ok' AND fetched_at <= ?)
+			FROM github_public_cache WHERE repository = ?`, stale, stale, stale, name).Scan(&failed)
+		if err != nil && !errors.Is(err, sql.ErrNoRows) {
+			return err
+		}
+		if failed {
+			return errors.New("atualização GitHub atrasada ou com falhas persistentes")
+		}
+	}
+	return nil
 }
 
 func (cache *Cache) refresh(ctx context.Context, names []string) error {
@@ -128,14 +160,14 @@ func (cache *Cache) refreshOne(ctx context.Context, name string) (throttled, fai
 			return false, false, err
 		}
 		_, err = cache.db.ExecContext(ctx, `
-			UPDATE github_public_cache SET payload_json = ?, fetched_at = ?, checked_at = ?, next_attempt_at = ?, state = 'ok'
+			UPDATE github_public_cache SET payload_json = ?, fetched_at = ?, checked_at = ?, next_attempt_at = ?, state = 'ok', failure_since = 0
 			WHERE repository = ? AND next_attempt_at = ?
 		`, string(payload), checked.Unix(), checked.Unix(), next.Unix(), name, lease)
 		return false, false, err
 	}
 	if errors.Is(fetchErr, errRepositoryHidden) {
 		_, err = cache.db.ExecContext(ctx, `
-			UPDATE github_public_cache SET payload_json = '', fetched_at = 0, checked_at = ?, next_attempt_at = ?, state = 'hidden'
+			UPDATE github_public_cache SET payload_json = '', fetched_at = 0, checked_at = ?, next_attempt_at = ?, state = 'hidden', failure_since = 0
 			WHERE repository = ? AND next_attempt_at = ?
 		`, checked.Unix(), next.Unix(), name, lease)
 		return false, false, err
@@ -165,9 +197,9 @@ func (cache *Cache) refreshOne(ctx context.Context, name string) (throttled, fai
 		}
 	}
 	_, err = cache.db.ExecContext(ctx, `
-		UPDATE github_public_cache SET checked_at = ?, next_attempt_at = ?, state = ?
+		UPDATE github_public_cache SET checked_at = ?, next_attempt_at = ?, state = ?, failure_since = coalesce(nullif(failure_since, 0), ?)
 		WHERE repository = ? AND next_attempt_at = ?
-	`, checked.Unix(), next.Unix(), state, name, lease)
+	`, checked.Unix(), next.Unix(), state, checked.Unix(), name, lease)
 	return state == "throttled", true, err
 }
 
