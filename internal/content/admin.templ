@@ -9,68 +9,138 @@ templ contentIndex(kinds []Kind) {
 			<h1>Conteúdo</h1>
 			<p>Prepare, revise e publique o conteúdo do site.</p>
 		</header>
-		<ul class="stack">
+		<ul class="entryList">
 			for _, kind := range kinds {
-				<li><a href={ templ.URL("/admin/conteudo/" + kind.Key) }>{ kind.Label }</a></li>
+				<li class="entryRow"><a class="textLink" href={ templ.URL("/admin/conteudo/" + kind.Key) }>{ kind.Label }</a></li>
 			}
 		</ul>
-		<p><a href="/admin/aprovacoes">Ver fila de revisão</a></p>
 	</section>
 }
 
-templ approvalList(documents []Document) {
+templ approvalList(list editorialList, labels map[string]string) {
 	<section class="shell section stack">
 		<header class="pageIntro">
 			<p><a href="/admin/conteudo">Conteúdo</a></p>
 			<h1>Fila de revisão</h1>
 		</header>
-		if len(documents) == 0 {
-			<p>Nenhum conteúdo aguardando revisão no seu escopo.</p>
+		@editorialFilters(list, true)
+		if len(list.Documents) == 0 {
+			if list.Query != "" {
+				<p class="emptyState">Nenhum resultado para esta busca na fila de revisão.</p>
+			} else {
+				<p class="emptyState">Nenhum conteúdo aguardando revisão no seu escopo.</p>
+			}
 		} else {
-			@documentLinks(documents)
+			@documentLinks(list.Documents, labels)
 		}
+		@editorialPagination(list)
 	</section>
 }
 
-templ documentList(kind Kind, documents []Document, csrf, title, slug, problem string) {
+templ documentList(kind Kind, list editorialList, csrf, title, slug, problem string) {
 	<section class="shell section stack">
 		<header class="pageIntro">
 			<p><a href="/admin/conteudo">Conteúdo</a></p>
 			<h1>{ kind.Label }</h1>
 		</header>
-		if len(documents) == 0 {
-			<p>Nenhum registro por aqui ainda.</p>
+		<div><a class="button buttonPrimary" href="#novoRascunho">Novo rascunho</a></div>
+		@editorialFilters(list, false)
+		if len(list.Documents) == 0 {
+			if list.Query != "" || list.State != "" {
+				<p class="emptyState">Nenhum registro para esta busca ou filtro.</p>
+			} else {
+				<p class="emptyState">Nenhum registro por aqui ainda.</p>
+			}
 		} else {
-			@documentLinks(documents)
+			@documentLinks(list.Documents, nil)
 		}
-		<h2>Novo rascunho</h2>
-		if problem != "" {
-			<p role="alert" class="notice noticeError">{ problem }</p>
-		}
-		<form method="post" class="stack">
-			<input type="hidden" name="csrf" value={ csrf }/>
-			<label for="newTitle">Título</label>
-			<input id="newTitle" name="title" type="text" value={ title } maxlength="180" required/>
-			<label for="newSlug">Endereço curto (opcional)</label>
-			<input id="newSlug" name="slug" type="text" value={ slug } maxlength="120" pattern="[a-z0-9]+(-[a-z0-9]+)*" aria-describedby="slugHelp"/>
-			<p id="slugHelp" class="muted">O endereço é gerado pelo título se o campo ficar vazio. O endereço fica reservado após a criação.</p>
-			<div><button class="button buttonPrimary" type="submit">Criar rascunho</button></div>
-		</form>
+		@editorialPagination(list)
+		<section class="editorialForm stack" aria-labelledby="novoRascunho">
+			<h2 id="novoRascunho" tabindex="-1">Novo rascunho</h2>
+			if problem != "" {
+				<p role="alert" class="notice noticeError">{ problem }</p>
+			}
+			<form method="post" class="stack">
+				<input type="hidden" name="csrf" value={ csrf }/>
+				<label class="formField">Título <input id="newTitle" name="title" type="text" value={ title } maxlength="180" required/></label>
+				<details open?={ slug != "" }>
+					<summary>Personalizar endereço</summary>
+					<label class="formField">Endereço curto <input id="newSlug" name="slug" type="text" value={ slug } maxlength="120" pattern="[a-z0-9]+(-[a-z0-9]+)*" aria-describedby="slugHelp"/></label>
+					<p id="slugHelp" class="muted">Deixe em branco para gerar pelo título. Use letras minúsculas, números e hífens.</p>
+				</details>
+				<div><button class="button buttonPrimary" type="submit">Criar rascunho</button></div>
+			</form>
+		</section>
 	</section>
 }
 
-templ documentLinks(documents []Document) {
-	<ul class="stack">
-		for _, d := range documents {
-			<li>
-				<a href={ templ.URL(editURL(d)) }>{ d.Title }</a>
-				<small class="muted">{ " · " + stateLabel(d.State) }</small>
-			</li>
+templ editorialFilters(list editorialList, approvals bool) {
+	<form method="get" class="actions editorialFilters" aria-label="Buscar no conteúdo">
+		<label class="formField">
+			Título ou endereço
+			<input type="search" name="q" value={ list.Query } maxlength="180"/>
+		</label>
+		if !approvals {
+			<label class="formField">
+				Situação
+				<select name="estado">
+					<option value="">Todas</option>
+					for _, state := range editorialStates {
+						<option value={ state } selected?={ state == list.State }>{ stateLabel(state) }</option>
+					}
+				</select>
+			</label>
 		}
-	</ul>
+		<button type="submit" class="button buttonSecondary">Buscar</button>
+		if list.Query != "" || (!approvals && list.State != "") {
+			<a href="?" class="textLink">Limpar filtros</a>
+		}
+	</form>
 }
 
-templ editorPage(kind Kind, current, form, publication Document, history []auditEntry, csrf string, publishes, removes bool, problem string) {
+templ editorialPagination(list editorialList) {
+	if list.Prev != "" || list.Next != "" {
+		<nav class="actions" aria-label="Paginação do conteúdo">
+			if list.Prev != "" {
+				<a class="button buttonSecondary" rel="prev" href={ templ.URL(list.Prev) }>Anterior</a>
+			}
+			<span>{ "Página " + strconv.Itoa(list.Page) }</span>
+			if list.Next != "" {
+				<a class="button buttonSecondary" rel="next" href={ templ.URL(list.Next) }>Próxima</a>
+			}
+		</nav>
+	}
+}
+
+templ documentLinks(documents []Document, labels map[string]string) {
+	<div class="tableWrap">
+		<table>
+			<caption>Registros</caption>
+			<thead>
+				<tr>
+					<th scope="col">Título</th>
+					if labels != nil {
+						<th scope="col">Tipo</th>
+					}
+					<th scope="col">Situação</th>
+				</tr>
+			</thead>
+			<tbody>
+				for _, d := range documents {
+					<tr>
+						<th scope="row"><a href={ templ.URL(editURL(d)) }>{ d.Title }</a></th>
+						if labels != nil {
+							<td>{ labels[d.Kind] }</td>
+						}
+						<td>{ stateLabel(d.State) }</td>
+					</tr>
+				}
+			</tbody>
+		</table>
+	</div>
+}
+
+templ editorPage(kind Kind, current, form, publication Document, history []auditEntry, choices map[string][]Option, csrf string, publishes, removes bool, problem string) {
 	<section class="shell section stack">
 		<header class="pageIntro">
 			<p><a href={ templ.URL("/admin/conteudo/" + kind.Key) }>{ kind.Label }</a></p>
@@ -83,12 +153,11 @@ templ editorPage(kind Kind, current, form, publication Document, history []audit
 		if problem != "" {
 			<p role="alert" class="notice noticeError">{ problem }</p>
 		}
-		<form method="post" class="stack">
+		<form method="post" class="stack editorialForm">
 			@versionFields(csrf, current.Revision)
-			<label for="editTitle">Título</label>
-			<input id="editTitle" name="title" type="text" value={ form.Title } maxlength="180" required/>
+			<label class="formField">Título <input id="editTitle" name="title" type="text" value={ form.Title } maxlength="180" required/></label>
 			for _, field := range kind.Fields {
-				@editField(field, form.Fields[field.Key])
+				@editField(field, form.Fields[field.Key], choices[field.Key])
 			}
 			<div class="actions">
 				<button class="button buttonSecondary" name="action" value="save" type="submit">Salvar rascunho</button>
@@ -109,7 +178,7 @@ templ editorPage(kind Kind, current, form, publication Document, history []audit
 			</form>
 		}
 		if publishes && current.State == Review {
-			<form method="post" class="stack">
+			<form method="post" class="stack editorialForm">
 				@versionFields(csrf, current.Revision)
 				<label for="returnReason">Motivo da devolução</label>
 				<input id="returnReason" name="reason" type="text" maxlength="600" required/>
@@ -117,16 +186,20 @@ templ editorPage(kind Kind, current, form, publication Document, history []audit
 			</form>
 		}
 		if publishes && publication.Revision > 0 {
-			<form method="post">
-				@versionFields(csrf, current.Revision)
-				<button class="button buttonSecondary" name="action" value="unpublish" type="submit">Despublicar</button>
-			</form>
+			<details class="editorialDetails">
+				<summary>Despublicar</summary>
+				<form method="post" class="stack">
+					@versionFields(csrf, current.Revision)
+					<p>A versão pública sairá do site. O histórico ficará acessível no painel.</p>
+					<div><button class="button buttonSecondary" name="action" value="unpublish" type="submit">Confirmar despublicação</button></div>
+				</form>
+			</details>
 		}
 		<section class="stack">
 			<h2>Histórico</h2>
-			<ol class="stack">
+			<ol class="entryList">
 				for _, entry := range history {
-					<li>
+					<li class="entryRow">
 						<a href={ templ.URL(previewURL(current, entry.Revision)) }>{ actionLabel(entry.Action) }</a>
 						<small class="muted">
 							{ " · " + entry.Date }
@@ -142,7 +215,7 @@ templ editorPage(kind Kind, current, form, publication Document, history []audit
 			</ol>
 		</section>
 		if removes {
-			<details>
+			<details class="editorialDetails">
 				<summary>Remoção definitiva</summary>
 				<form method="post" class="stack">
 					@versionFields(csrf, current.Revision)
@@ -161,7 +234,11 @@ templ versionFields(csrf string, revision int64) {
 	<input type="hidden" name="revision" value={ strconv.FormatInt(revision, 10) }/>
 }
 
-templ editField(field Field, value string) {
+templ editField(field Field, value string, options []Option) {
+	{{ hint, listID := field.Hint, "references_" + field.Key }}
+	if len(options) > 0 {
+		{{ hint = "Escolha entre os registros publicados pelo título ou endereço." }}
+	}
 	if field.Type == "checkbox" {
 		<div>
 			<label>
@@ -176,7 +253,7 @@ templ editField(field Field, value string) {
 			}
 		</div>
 	} else {
-		<div class="stack">
+		<div class="formField">
 			<label for={ "field_" + field.Key }>
 				{ field.Label }
 				if field.Required {
@@ -186,6 +263,13 @@ templ editField(field Field, value string) {
 			switch field.Type {
 				case "textarea":
 					<textarea id={ "field_" + field.Key } name={ "field_" + field.Key } rows="5" maxlength="12000">{ value }</textarea>
+					if len(options) > 0 {
+						<div class="actions" data-reference-picker hidden>
+							<input data-reference-query type="search" form="" list={ listID } aria-label={ "Buscar em " + field.Label } placeholder="Buscar pelo título"/>
+							<button data-reference-add type="button" class="button buttonSecondary">Adicionar à lista</button>
+							<span data-reference-status role="status"></span>
+						</div>
+					}
 				case "select":
 					<select id={ "field_" + field.Key } name={ "field_" + field.Key }>
 						<option value="">Selecione</option>
@@ -196,10 +280,21 @@ templ editField(field Field, value string) {
 				case "number":
 					<input id={ "field_" + field.Key } name={ "field_" + field.Key } type="number" step="any" value={ value }/>
 				default:
-					<input id={ "field_" + field.Key } name={ "field_" + field.Key } type={ field.Type } value={ value }/>
+					if len(options) > 0 {
+						<input id={ "field_" + field.Key } name={ "field_" + field.Key } type={ field.Type } value={ value } list={ listID } aria-describedby={ listID + "_hint" }/>
+					} else {
+						<input id={ "field_" + field.Key } name={ "field_" + field.Key } type={ field.Type } value={ value }/>
+					}
 			}
-			if field.Hint != "" {
-				<p class="muted">{ field.Hint }</p>
+			if len(options) > 0 {
+				<datalist id={ listID }>
+					for _, option := range options {
+						<option value={ option.Value } label={ option.Label }></option>
+					}
+				</datalist>
+			}
+			if hint != "" {
+				<p class="muted" id={ listID + "_hint" }>{ hint }</p>
 			}
 		</div>
 	}

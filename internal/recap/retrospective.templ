@@ -41,7 +41,7 @@ templ retrospectiveBody(view viewModel) {
 				<a class="button buttonSecondary" href={ templ.URL(recapCardPath(view.year)) } download={ "retrospectiva-" + strconv.Itoa(view.year) + ".png" }>Baixar card</a>
 			</div>
 		}
-		<div class="recapTimeline">
+		<div class="recapTimeline" data-filter>
 			<h2>Linha do tempo</h2>
 			if view.hasHistory {
 				<form
@@ -66,7 +66,8 @@ templ retrospectiveBody(view viewModel) {
 					<button class="button buttonSecondary" type="submit">Filtrar</button>
 				</form>
 			}
-			<div id="retrospectivaLinha" aria-live="polite">
+			<p class="filterStatus" role="status" data-filter-status></p>
+			<div id="retrospectivaLinha" aria-live="polite" data-filter-results>
 				@timeline(view)
 			</div>
 		</div>

@@ -100,6 +100,17 @@
   list-style: none;
 }
 
+.agendaDayCount {
+  color: var(--accent);
+  font-size: 0.75rem;
+  font-variant-numeric: tabular-nums;
+  font-weight: 700;
+}
+
+.agendaDayEvents {
+  display: none;
+}
+
 .agendaDayEvents li {
   min-inline-size: 0;
 }
@@ -160,7 +171,6 @@
 .agendaInvitation {
   background: var(--surface);
   border-block: 1px solid var(--border);
-  border-inline-start: 4px solid var(--primary);
 }
 
 .agendaMediaLink {
@@ -177,6 +187,14 @@
 }
 
 @media (min-width: 48rem) {
+  .agendaDayCount {
+    display: none;
+  }
+
+  .agendaDayEvents {
+    display: block;
+  }
+
   .agendaCalendar th {
     padding-inline: .375rem;
     text-align: start;

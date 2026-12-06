@@ -29,7 +29,7 @@ templ indexBody(view schedule, whatsapp string) {
 }
 
 templ scheduleBody(view schedule) {
-	<section id="agendaResultados" class="stack" aria-labelledby="agendaTitulo">
+	<section id="agendaResultados" class="stack" aria-labelledby="agendaTitulo" data-filter>
 		<h2 id="agendaTitulo" class="visuallyHidden">Agenda de eventos</h2>
 		<div class="agendaControls">
 			<nav class="agendaViews" aria-label="Visualização da agenda">
@@ -73,6 +73,8 @@ templ scheduleBody(view schedule) {
 				<button id="agendaFiltrar" class="button buttonSecondary" type="submit">Filtrar</button>
 			</form>
 		</div>
+		<p class="filterStatus" role="status" data-filter-status></p>
+		<div class="stack" aria-live="polite" data-filter-results>
 		if view.Filters.View == "calendario" {
 			@monthlySchedule(view)
 		} else {
@@ -104,6 +106,7 @@ templ scheduleBody(view schedule) {
 				<p class="emptyState">Nenhum evento cancelado para este filtro.</p>
 			}
 		}
+		</div>
 		<p class="muted agendaTimezone">Horário de Brasília</p>
 	</section>
 }
@@ -152,6 +155,10 @@ templ monthlySchedule(view schedule) {
 									<span class="visuallyHidden">{ day.Label }</span>
 								</time>
 								if len(day.Events) > 0 {
+									<div class="agendaDayCount">
+										<span aria-hidden="true">{ strconv.Itoa(len(day.Events)) }</span>
+										<span class="visuallyHidden">{ strconv.Itoa(len(day.Events)) + " evento(s)" }</span>
+									</div>
 									<ul class="agendaDayEvents">
 										for _, event := range day.Events {
 											<li>
@@ -171,7 +178,7 @@ templ monthlySchedule(view schedule) {
 			}
 		</tbody>
 	</table>
-	<div class="stack">
+	<div id="agendaEventosMes" class="stack">
 		<h3>Neste mês</h3>
 		if len(view.MonthEvents) == 0 {
 			<p class="emptyState">Nenhum evento neste mês para o filtro selecionado.</p>

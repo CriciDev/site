@@ -171,7 +171,7 @@ templ repoSection(repo repositoryView) {
 
 templ ecosystemPage(view directoryView) {
 	<section class="section">
-		<div class="shell stack">
+		<div class="shell stack" data-filter>
 			<header class="pageIntro">
 				<h1>Ecossistema regional</h1>
 				<p>Empresas de tecnologia, instituições de formação e comunidades parceiras do Sul de Santa Catarina.</p>
@@ -211,7 +211,8 @@ templ ecosystemPage(view directoryView) {
 					<a class="button buttonSecondary" href="/ecossistema">Limpar filtros</a>
 				</div>
 			</form>
-			<div id="directoryResults" class="stack" aria-live="polite">
+			<p class="filterStatus" role="status" data-filter-status></p>
+			<div id="directoryResults" class="stack" aria-live="polite" data-filter-results>
 				if len(view.Entries) == 0 {
 					if view.Type != "" || view.City != "" || view.Category != "" {
 						<p class="emptyState">Nenhum cadastro encontrado para esses filtros.</p>
@@ -264,7 +265,7 @@ templ directorySection(title string, entries []editorialEntry) {
 
 templ knowledgePage(view knowledgeView) {
 	<section class="section">
-		<div class="shell stack">
+		<div class="shell stack" data-filter>
 			<header class="pageIntro">
 				<h1>Conhecimento</h1>
 				<p>Materiais de encontros, artigos, guias e tutoriais para consultar e compartilhar.</p>
@@ -299,7 +300,8 @@ templ knowledgePage(view knowledgeView) {
 					<a class="button buttonSecondary" href="/conhecimento">Limpar filtros</a>
 				</div>
 			</form>
-			<div id="knowledgeResults" aria-live="polite">
+			<p class="filterStatus" role="status" data-filter-status></p>
+			<div id="knowledgeResults" aria-live="polite" data-filter-results>
 				if len(view.Entries) == 0 {
 					if view.Filtered {
 						<p class="emptyState">Nenhum material encontrado para esses filtros.</p>

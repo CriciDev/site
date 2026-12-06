@@ -53,7 +53,7 @@ templ galleryTemplate(data galleryPage, whatsapp string) {
 			</div>
 		}
 		if len(data.Items) == 0 {
-			<div class="galleryEmpty">
+			<div class="galleryEmpty emptyState">
 				if data.Filter.query() != "" {
 					<h2>Nenhum registro com esses filtros</h2>
 					<p>Tente outro ano, evento ou tipo de mídia.</p>
@@ -102,10 +102,10 @@ templ pagination(previous,next string) {
 	if previous != "" || next != "" {
 		<nav class="actions galleryPagination" aria-label="Paginação">
 			if previous != "" {
-				<a href={ previous } rel="prev">Página anterior</a>
+					<a class="button buttonSecondary" href={ previous } rel="prev">Página anterior</a>
 			}
 			if next != "" {
-				<a href={ next } rel="next">Próxima página</a>
+					<a class="button buttonSecondary" href={ next } rel="next">Próxima página</a>
 			}
 		</nav>
 	}
@@ -194,11 +194,11 @@ templ uploadTemplate(data uploadPage, whatsapp string) {
 			}
 		</header>
 		if data.Success {
-			<p role="status">Recebemos seu registro. A equipe vai avaliar o material e as permissões de uso.</p>
+			<p role="status" class="notice noticeSuccess">Recebemos seu registro. A equipe vai avaliar o material e as permissões de uso.</p>
 			<p><a href="/galeria">Voltar à galeria</a></p>
 		} else {
 			if data.Message != "" {
-				<p role="alert">{ data.Message }</p>
+				<p role="alert" class="notice noticeError">{ data.Message }</p>
 			}
 			<p>Informe apenas os dados necessários para a equipe avaliar o material. Nome, contato, contexto privado e anexos ficam restritos à moderação. <a href="/privacidade">Consultar privacidade</a>.</p>
 			if !data.Admin && whatsapp != "" {

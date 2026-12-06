@@ -73,7 +73,10 @@ func (h admin) authorizedKind(w http.ResponseWriter, r *http.Request) (Kind, boo
 }
 
 func (h admin) index(w http.ResponseWriter, r *http.Request) {
-	role := auth.Current(r).Role
+	h.site.Render(w, r, http.StatusOK, adminMeta("Conteúdo"), contentIndex(h.editableKinds(auth.Current(r).Role)))
+}
+
+func (h admin) editableKinds(role string) []Kind {
 	var kinds []Kind
 	for _, spec := range h.store.kinds {
 		if canEdit(role, spec.Key) {
@@ -81,21 +84,23 @@ func (h admin) index(w http.ResponseWriter, r *http.Request) {
 		}
 	}
 	slices.SortFunc(kinds, func(a, b Kind) int { return strings.Compare(a.Label, b.Label) })
-	h.site.Render(w, r, http.StatusOK, adminMeta("Conteúdo"), contentIndex(kinds))
+	return kinds
 }
 
 func (h admin) approvals(w http.ResponseWriter, r *http.Request) {
-	documents, err := listDocuments(r.Context(), h.store.db, currentDocuments+`
-		WHERE d.removed_at IS NULL AND v.state='review' ORDER BY v.id`)
+	kinds := h.editableKinds(auth.Current(r).Role)
+	keys := make([]string, 0, len(kinds))
+	labels := make(map[string]string, len(kinds))
+	for _, kind := range kinds {
+		keys = append(keys, kind.Key)
+		labels[kind.Key] = kind.Label
+	}
+	documents, err := h.listing(r, keys, true)
 	if err != nil {
 		h.problem(w, r, err)
 		return
 	}
-	role := auth.Current(r).Role
-	documents = slices.DeleteFunc(documents, func(d Document) bool {
-		return !canEdit(role, d.Kind)
-	})
-	h.site.Render(w, r, http.StatusOK, adminMeta("Fila de revisão"), approvalList(documents))
+	h.site.Render(w, r, http.StatusOK, adminMeta("Fila de revisão"), approvalList(documents, labels))
 }
 
 func (h admin) kind(w http.ResponseWriter, r *http.Request) {
@@ -106,8 +111,7 @@ func (h admin) kind(w http.ResponseWriter, r *http.Request) {
 }
 
 func (h admin) kindPage(w http.ResponseWriter, r *http.Request, kind Kind, title, slug, problem string, status int) {
-	documents, err := listDocuments(r.Context(), h.store.db, currentDocuments+`
-		WHERE d.kind=? AND d.removed_at IS NULL ORDER BY v.id DESC`, kind.Key)
+	documents, err := h.listing(r, []string{kind.Key}, false)
 	if err != nil {
 		h.problem(w, r, err)
 		return
@@ -183,8 +187,13 @@ func (h admin) editPage(w http.ResponseWriter, r *http.Request, kind Kind, curre
 		return
 	}
 	role := auth.Current(r).Role
+	choices, err := h.referenceOptions(r.Context(), kind, current)
+	if err != nil {
+		h.problem(w, r, err)
+		return
+	}
 	h.site.Render(w, r, status, adminMeta("Editar conteúdo"), editorPage(kind, current, form, publication, history,
-		auth.CSRF(r), canPublish(role, kind.Key), role == auth.Admin, problem))
+		choices, auth.CSRF(r), canPublish(role, kind.Key), role == auth.Admin, problem))
 }
 
 func (h admin) change(w http.ResponseWriter, r *http.Request) {
@@ -276,6 +285,7 @@ func (h admin) preview(w http.ResponseWriter, r *http.Request) {
 }
 
 func (h admin) problem(w http.ResponseWriter, r *http.Request, err error) {
+	var input fieldError
 	switch {
 	case errors.Is(err, sql.ErrNoRows):
 		h.site.Error(w, r, http.StatusNotFound, "Conteúdo ou revisão indisponível.")
@@ -283,6 +293,8 @@ func (h admin) problem(w http.ResponseWriter, r *http.Request, err error) {
 		h.site.Error(w, r, http.StatusConflict, errStale.Error())
 	case errors.Is(err, errMaterialScope):
 		h.site.Error(w, r, http.StatusForbidden, errMaterialScope.Error())
+	case errors.As(err, &input):
+		h.site.Error(w, r, http.StatusBadRequest, input.Error())
 	default:
 		h.site.Error(w, r, http.StatusInternalServerError, "Não foi possível concluir esta ação editorial.")
 	}

@@ -16,7 +16,7 @@
 
 .galleryGrid {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 15rem), 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 15rem), 1fr));
   gap: clamp(1rem, 3vw, 2rem);
   padding: 0;
   list-style: none;
@@ -38,7 +38,7 @@
 
 .galleryRecordTitle {
   margin-top: .5rem;
-  font-family: "Space Grotesk", system-ui, sans-serif;
+  font-family: var(--font-heading);
   font-weight: 700;
 }
 
@@ -76,10 +76,10 @@
   width: min(94vw, 70rem);
   max-height: 96vh;
   padding: .75rem;
-  color: CanvasText;
-  background: Canvas;
-  border: 1px solid currentColor;
-  border-radius: 4px;
+  color: var(--text);
+  background: var(--background);
+  border: 1px solid var(--edge);
+  border-radius: var(--radius);
 }
 
 .galleryDialog::backdrop {
