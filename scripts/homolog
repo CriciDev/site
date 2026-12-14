@@ -1,0 +1,56 @@
+#!/bin/sh
+set -eu
+
+root=$(CDPATH='' cd -- "$(dirname -- "$0")/.." && pwd)
+case "${1:-}" in
+    init)
+        umask 077
+        mkdir -p "$root/tmp"
+        lab=$(mktemp -d "$root/tmp/cricidev-homolog-XXXXXXXX")
+        mkdir "$lab/local" "$lab/external" "$lab/tls"
+        openssl req -x509 -newkey rsa:2048 -nodes -sha256 -days 14 \
+            -subj '/CN=Criciuma Devs homologacao' -addext 'basicConstraints=critical,CA:TRUE' \
+            -keyout "$lab/ca.key" -out "$lab/ca.pem" 2>"$lab/pki.log"
+        openssl req -newkey rsa:2048 -nodes -subj '/CN=smtp.cricidev.test' \
+            -keyout "$lab/tls/rustfs_key.pem" -out "$lab/service.csr" 2>>"$lab/pki.log"
+        cat >"$lab/service.ext" <<'EOF'
+basicConstraints=critical,CA:FALSE
+extendedKeyUsage=serverAuth
+subjectAltName=DNS:smtp.cricidev.test,DNS:objetos
+EOF
+        openssl x509 -req -in "$lab/service.csr" -CA "$lab/ca.pem" -CAkey "$lab/ca.key" \
+            -CAcreateserial -days 14 -sha256 -extfile "$lab/service.ext" \
+            -out "$lab/tls/rustfs_cert.pem" 2>>"$lab/pki.log"
+        rm "$lab/ca.key" "$lab/ca.srl" "$lab/service.csr" "$lab/service.ext" "$lab/pki.log"
+        chmod 755 "$lab/tls"
+        chmod 644 "$lab/tls/"*.pem
+        {
+            printf 'CRICIDEV_LAB_SMTP_PASSWORD=%s\n' "$(openssl rand -hex 20)"
+            printf 'CRICIDEV_LAB_SMTP_KEY=%s\n' "$(openssl rand -base64 32)"
+            printf 'CRICIDEV_LAB_BACKUP_KEY=%s\n' "$(openssl rand -base64 32)"
+            printf 'CRICIDEV_LAB_S3_ID=%s\n' "$(openssl rand -hex 10 | tr 'a-f' 'A-F')"
+            printf 'CRICIDEV_LAB_S3_SECRET=%s\n' "$(openssl rand -hex 24)"
+        } >"$lab/lab.env"
+        printf '%s\n' "$lab"
+        ;;
+    compose)
+        lab=${CRICIDEV_LAB_DIR:?execute scripts/homolog init e exporte CRICIDEV_LAB_DIR}
+        if [ "$(dirname -- "$lab")" != "$root/tmp" ] || [ ! -f "$lab/lab.env" ]; then
+            printf '%s\n' 'use o diretório retornado por scripts/homolog init' >&2
+            exit 2
+        fi
+        name=$(basename -- "$lab" | tr '[:upper:]' '[:lower:]')
+        case "$name" in
+            cricidev-homolog-*) ;;
+            *) exit 2 ;;
+        esac
+        shift
+        cd "$root"
+        exec docker compose --env-file "$lab/lab.env" --project-name "$name" \
+            -f docker-compose.yml -f scripts/homolog-compose.yml "$@"
+        ;;
+    *)
+        printf '%s\n' 'uso: scripts/homolog init | scripts/homolog compose COMANDO' >&2
+        exit 2
+        ;;
+esac

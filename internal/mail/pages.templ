@@ -1,0 +1,107 @@
+package mail
+
+import "strconv"
+
+templ configPage(v configView) {
+	<div class="shell section">
+		<div class="pageIntro">
+			<p><a href="/admin">Administração</a> / Configurações</p>
+			<h1>Configuração SMTP</h1>
+			<p>Defina o relay que recebe as notificações de novas solicitações.</p>
+		</div>
+		<div class="stack">
+			if v.Problem != "" {
+				<p role="alert">{ v.Problem }</p>
+			}
+			if v.Notice != "" {
+				<p role="status">{ v.Notice }</p>
+			}
+			if v.Warning != "" {
+				<p class="muted">{ v.Warning }</p>
+			}
+		</div>
+		if len(v.AllowedHosts) == 0 {
+			<p>A infraestrutura ainda precisa autorizar um relay para configurar o SMTP.</p>
+		} else {
+			<form action="/admin/smtp" method="post" class="stack">
+				<input type="hidden" name="csrf" value={ v.CSRF }/>
+				<input type="hidden" name="revision" value={ strconv.FormatInt(v.Settings.Revision, 10) }/>
+				<label for="smtpHost">Relay SMTP</label>
+				<select id="smtpHost" name="host" required>
+					<option value="" selected?={ v.Settings.Host == "" }>Escolha um host autorizado</option>
+					for _, host := range v.AllowedHosts {
+						<option value={ host } selected?={ v.Settings.Host == host }>{ host }</option>
+					}
+				</select>
+				<label for="smtpPort">Porta</label>
+				<input id="smtpPort" name="port" type="number" min="1" max="65535" required value={ strconv.Itoa(v.Settings.Port) }/>
+				<label for="smtpMode">Conexão segura</label>
+				<select id="smtpMode" name="mode" required>
+					<option value="starttls" selected?={ v.Settings.Mode == "starttls" }>STARTTLS</option>
+					<option value="tls" selected?={ v.Settings.Mode == "tls" }>TLS direto</option>
+				</select>
+				<label for="smtpSender">Endereço do remetente</label>
+				<input id="smtpSender" name="sender" type="email" maxlength="254" required value={ v.Settings.Sender }/>
+				<label for="smtpUsername">Usuário SMTP</label>
+				<input id="smtpUsername" name="username" type="text" maxlength="254" autocomplete="off" value={ v.Settings.Username }/>
+				<label for="smtpPassword">Nova senha SMTP</label>
+				<input id="smtpPassword" name="password" type="password" maxlength="1024" autocomplete="new-password" disabled?={ !v.HasKey } aria-describedby="smtpPasswordHelp"/>
+				<p id="smtpPasswordHelp" class="muted">
+					if v.HasPassword {
+						Há uma senha cifrada salva. Deixe o campo vazio para mantê-la.
+					} else if v.HasKey {
+						Preencha usuário e senha quando o relay exigir autenticação.
+					} else {
+						A chave externa é necessária para configurar uma senha.
+					}
+				</p>
+				if v.HasPassword {
+					<label><input name="erase" type="checkbox" value="1"/> Apagar a senha salva</label>
+				}
+				<button type="submit" class="button buttonPrimary">Salvar configuração</button>
+			</form>
+		}
+		<section class="section" aria-labelledby="smtpTestTitle">
+			<h2 id="smtpTestTitle">Testar entrega</h2>
+			if len(v.TestRecipients) == 0 {
+				<p>Nenhum destino de teste foi autorizado na infraestrutura.</p>
+			} else if v.Ready {
+				<form action="/admin/smtp/testar" method="post" class="stack">
+					<input type="hidden" name="csrf" value={ v.CSRF }/>
+					<label for="smtpRecipient">Caixa de teste</label>
+					<select id="smtpRecipient" name="recipient" required>
+						<option value="">Escolha um destino autorizado</option>
+						for _, recipient := range v.TestRecipients {
+							<option value={ recipient }>{ recipient }</option>
+						}
+					</select>
+					<button type="submit" class="button buttonSecondary">Enviar e-mail de teste</button>
+				</form>
+			} else {
+				<p>Salve uma configuração de relay válida para habilitar o teste.</p>
+			}
+			<p><a href="/admin/smtp/entregas">Ver minhas entregas</a></p>
+		</section>
+	</div>
+}
+
+templ deliveryPage(entries []deliveryView, admin bool) {
+	<div class="shell section">
+		<div class="pageIntro">
+			<p><a href="/admin">Administração</a> / Notificações</p>
+			<h1>Minhas entregas de e-mail</h1>
+		</div>
+		if len(entries) == 0 {
+			<p>Nenhuma entrega recente de solicitações acessíveis à sua conta.</p>
+		} else {
+			<ul class="stack">
+				for _, entry := range entries {
+					<li><a href={ templ.URL(entry.URL) }>Ver solicitação</a> <strong>{ entry.Status }</strong> <span class="muted">{ entry.Time }</span></li>
+				}
+			</ul>
+		}
+		if admin {
+			<p><a href="/admin/smtp">Configuração SMTP</a></p>
+		}
+	</div>
+}

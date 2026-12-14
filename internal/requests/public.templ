@@ -1,0 +1,71 @@
+package requests
+
+templ publicForm(def formKind, sub Submission, whatsApp string, message string, success bool) {
+	<section class="shell section">
+		<header class="pageIntro">
+			<h1>{ def.PageTitle }</h1>
+			<p>{ def.Intro }</p>
+		</header>
+		if success {
+			<p class="notice noticeSuccess" role="status">{ def.Success }</p>
+			<a class="button buttonSecondary" href="/">Voltar ao início</a>
+		} else {
+			@formMessage(message)
+			<form class="stack" action={ templ.URL(def.Route) } method="post" aria-describedby="requestPrivacy">
+				<p id="requestPrivacy" class="muted">
+					As informações ficam com a equipe autorizada. Leia o <a href="/privacidade">aviso de privacidade</a> antes de enviar.
+				</p>
+				<div class="formGrid">
+					<div class="formField">
+						<label for="requestName">
+							if restricted(def.Kind) {
+								Nome (opcional)
+							} else {
+								Nome
+							}
+						</label>
+						<input id="requestName" name="name" autocomplete="name" maxlength="120" required?={ !restricted(def.Kind) } value={ sub.Name }/>
+					</div>
+					<div class="formField">
+						<label for="requestContact">
+							if def.Kind == Conduct {
+								E-mail ou WhatsApp para retorno (opcional)
+							} else {
+								E-mail ou WhatsApp para retorno
+							}
+						</label>
+						<input id="requestContact" name="contact" maxlength="180" required?={ def.Kind != Conduct } value={ sub.Contact }/>
+					</div>
+				</div>
+				<div class="formField">
+					<label for="requestTitle">{ def.TitleLabel }</label>
+					<input id="requestTitle" name="title" maxlength="140" required value={ sub.Title }/>
+				</div>
+				<div class="formField">
+					<label for="requestDescription">{ def.BodyLabel }</label>
+					<textarea id="requestDescription" name="description" rows="5" maxlength="6000" required>{ sub.Description }</textarea>
+				</div>
+				<div class="formField">
+					<label for="requestExtra">{ def.ExtraLabel }</label>
+					<textarea id="requestExtra" name="extra" rows="2" maxlength="900">{ sub.Extra }</textarea>
+				</div>
+				<div hidden>
+					<label for="requestWebsite">Deixe este campo em branco</label>
+					<input id="requestWebsite" name="website" autocomplete="off" tabindex="-1"/>
+				</div>
+				<div class="actions">
+					<button class="button buttonPrimary" type="submit">{ def.Button }</button>
+				</div>
+			</form>
+			if whatsApp != "" {
+				<p><a href={ templ.URL(whatsApp) } data-track="cta_join_whatsapp">Conversar no WhatsApp</a></p>
+			}
+		}
+	</section>
+}
+
+templ formMessage(message string) {
+	if message != "" {
+		<p class="notice noticeError" role="alert">{ message }</p>
+	}
+}

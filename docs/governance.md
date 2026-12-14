@@ -10,7 +10,7 @@ Código de conduta a aprovar: respeito, inclusão, tolerância zero a assédio, 
 
 ## Papéis e autorização (etapa 5)
 
-Três papéis administrativos fixos, exclusivamente GitHub OAuth e autorização prévia por ID estável. A matriz abaixo é proposta de menor privilégio para implementar e validar com mantenedores; não representa uma equipe já constituída.
+Três papéis administrativos fixos e autenticação exclusivamente pelo GitHub. A identificação de uma nova conta cria um pedido visível apenas a administradores. A sessão administrativa depende de um papel ativo atribuído pelo ID estável do GitHub. A matriz abaixo orienta o menor privilégio para validação com mantenedores.
 
 | Ação | Administrador | Organizador | Editor |
 | --- | --- | --- | --- |
@@ -57,6 +57,12 @@ A página de colaboradores reconhece contribuições de código e não código, 
 A política administrativa deve distinguir acervo público, contatos/submissões de eventos e projetos, mídia pendente/rejeitada, denúncias e pedidos de direitos, logs/auditoria, notificações e analytics brutos, revisões e backups. Para cada categoria, definir finalidade, base adequada, prazo, gatilho (por exemplo encerramento), responsável e exceções justificadas, revisar configurações e executar purge/anonimização auditável. Os prazos concretos não foram aprovados; não apresentar a sugestão anterior de 90 dias de analytics como regra definitiva. Preservar dados necessários por obrigação ou investigação mediante justificativa, acesso restrito e revisão da exceção; não habilitar retenção indefinida indiscriminada.
 
 Versionar conteúdo editorial e configurações não secretas, permitir comparação e restauração como nova revisão, preservar autoria e trilha administrativa. Remoção válida ou revogação de direito prevalece sobre versão antiga, cache, card e download. Não armazenar contatos, denúncias, segredos ou submissões privadas em snapshots editoriais. Aplicar exclusões a revisões e derivados e impedir reintrodução após recuperação de backup; documentar limites de cópias externas e prazo de descarte dos backups. A trilha de descarte deve conter evidência mínima, não o conteúdo eliminado.
+
+No painel, os prazos de solicitações contam do encerramento ou rejeição. Uma suspensão justificada para a solicitação protege também seus anexos em quarentena e notificações. A expiração remove a justificativa da suspensão. O descarte manual exige confirmação e uma solicitação encerrada ou rejeitada sem suspensão ativa. Se a pessoa responsável perder a permissão para um caso restrito, o pedido retorna à triagem autorizada com os impedimentos preservados.
+
+Pedidos de acesso administrativo guardam o ID, o nome de usuário do GitHub e a data do pedido. A rotina de retenção descarta pedidos pendentes a partir da data do primeiro pedido. O padrão operacional é de 30 dias, ajustável em **Retenção**.
+
+O ciclo diário usa a política de privacidade publicada e registra a contagem de descartes. A data de cada aviso, a idade da quarentena e a idade de revisões substituídas têm parâmetros próprios. A auditoria antiga mantém ação e data após redigir dados do autor e motivo. As revisões atuais e públicas de conteúdo legítimo permanecem. O descarte de cópias e a manutenção da autoridade externa seguem [backup e restauração](backup.md).
 
 ## Apoiadores
 

@@ -1,8 +1,8 @@
 # Registro de decisões do Criciúma Devs
 
-Criado em 04/12/2026. Última atualização: 04/12/2026.
+Criado em 04/12/2026. Última atualização: 05/12/2026.
 
-Este registro diferencia decisões aprovadas das propostas de implementação. As etapas abaixo são de planejamento, não de entrega de código. A especificação funcional permanece em [product.md](product.md).
+Este registro contém as decisões de planejamento e os refinamentos aprovados. A especificação funcional permanece em [product.md](product.md). O estado de entrega do código está na [matriz de aceite](acceptance.md).
 
 ## Premissas aprovadas
 
@@ -21,14 +21,14 @@ Aprovada pelo solicitante em 04/12/2026.
 | 4 | Abrangência | B: Todo o Sul de Santa Catarina, com Criciúma como referência |
 | 5 | Cadastro de visitantes | A: Site totalmente público, sem cadastro de membros |
 | 6 | Idioma | A: Português brasileiro |
-| 7 | Tema visual | A: Exclusivamente escuro, mantendo a identidade atual |
+| 7 | Tema visual | Revisada em 05/12/2026: dark como padrão e white/light mode opcional, mantendo a identidade atual (substitui A original) |
 | 8 | Experiência | B: Moderna, interativa, com animações sutis e personalidade dev |
 | 9 | Navegação | B: Páginas independentes com menu principal e home dinâmica |
 | 10 | Prioridade | A: Mobile-first, com adaptação para computadores |
 
 ### Implicações e aceite
 
-- Preservar marca, paleta, logotipos, tipografia e tom definidos em [marca.md](../marca.md); evoluir componentes sem rebranding ou alternância de tema.
+- Preservar marca, paleta, logotipos, tipografia e tom definidos em [marca.md](../marca.md); evoluir componentes sem rebranding, com alternância dark/light e dark padrão, conforme revisão de 05/12/2026.
 - Home com conteúdo atualizável, próximos eventos, últimos registros da galeria, projetos e novidades editoriais reais; apresentar estados vazios honestos. CTA WhatsApp como entrada principal.
 - Linguagem pt-BR inclusiva de iniciantes, estudantes, profissionais de diferentes áreas de tecnologia e pessoas interessadas; foco regional no Sul de SC e referência em Criciúma.
 - Páginas públicas acessíveis sem conta, autenticação ou perfil de membro. Administração protegida é exceção funcional, não cadastro de visitante. Nenhuma rede social própria.
@@ -136,7 +136,7 @@ Aprovada pelo solicitante em 04/12/2026. A possibilidade de perfis de participan
 | Nº | Tema | Escolha aprovada |
 | --- | --- | --- |
 | 1 | Painel administrativo | B: Completo, com dashboard, gerenciamento de conteúdo e central de aprovações |
-| 2 | Autenticação administrativa | B: Exclusivamente login pelo GitHub, mediante autorização prévia |
+| 2 | Autenticação administrativa | B: Exclusivamente login pelo GitHub. Uma conta pode pedir acesso pelo login. A sessão administrativa exige autorização por ID estável. |
 | 3 | Permissões | B: Administrador, organizador e editor, com permissões predefinidas |
 | 4 | Aprovação | B: Publicação direta por usuários autorizados; demais conteúdos passam por revisão |
 | 5 | Central de solicitações | C: Central unificada com atribuição de responsáveis, prioridades e comentários internos |
@@ -154,7 +154,7 @@ Não implementar conta/perfil de participante, diretório de membros, painel de 
 
 ### Implicações e aceite
 
-- GitHub OAuth somente na administração, com lista de identidades previamente autorizadas pelo identificador estável do GitHub e três papéis fixos. Nenhum auto provisionamento público, senha local, login Google ou promoção de acesso por pertencer a organização. Revogação de sessões e autorização sempre no servidor.
+- GitHub OAuth somente na administração. A lista de pedidos pendentes é visível apenas a administradores. Uma sessão requer autorização ativa pelo identificador estável do GitHub. Revogação de sessões e autorização sempre no servidor.
 - Dashboard/CMS de todos os conteúdos aprovados nas etapas 1 a 4; publicação direta somente quando o papel permitir; submissões públicas sempre moderadas. Central unificada de solicitações e aprovações, com categorias, responsável, prioridade, status, comentários internos, histórico e vínculo a conteúdo originado. Denúncias e privacidade têm visibilidade restrita, inclusive nas contagens, notificações, buscas e exportações.
 - Configurações funcionais e editoriais pelo painel; segredos, bootstrap, infraestrutura e identidade visual fora do CMS. Apoiadores e patrocinadores identificados, sem cobrança por inclusão no diretório, anúncios invasivos ou gestão comercial de contratos.
 - Código de conduta público para comunidade, projetos e eventos; formulário de denúncia privado sem cadastro, acompanhamento administrativo, proteção do denunciante e tratamento de conflitos de interesse. Revisão do texto e indicação de responsáveis antes de lançamento.
@@ -162,6 +162,10 @@ Não implementar conta/perfil de participante, diretório de membros, painel de 
 - Indicadores de acessos, páginas, cliques para WhatsApp, eventos, projetos e solicitações. Cliques não medem ingresso no grupo, presença ou candidatura. Notificações no painel e e-mail para novas solicitações, com informação mínima, link protegido, destinatários autorizados e tratamento de falha. Sem automação de WhatsApp.
 
 A matriz de papéis, estados, sugestões de prazos operacionais e detalhes de arquitetura dos documentos de produto, governança e arquitetura são propostas de implementação, não decisões adicionais implicitamente aprovadas. Infraestrutura, e-mail e cadência de tarefas serão detalhados na etapa 6. Nenhum código novo foi entregue.
+
+### Refinamento de 06/12/2026
+
+Uma conta do GitHub pode se identificar para pedir acesso em `/admin/login`. Uma pessoa administradora revisa o pedido em **Acessos** e escolhe um dos três papéis fixos. A pessoa aprovada entra novamente com a mesma conta.
 
 ## Etapa 6/6: infraestrutura e implementação
 
@@ -200,6 +204,12 @@ Aprovada pelo solicitante em 04/12/2026.
 - Nenhuma nova decisão reabre perfis de participantes, login Google, integração de identidade/vagas, presença/check-in, chat/fórum ou álbuns independentes.
 
 Consulte [arquitetura](architecture.md), [operação](operations.md), [roadmap](roadmap.md) e [guia de implementação](implementation.md). Valores iniciais de limites, política de retenção, periodicidade de restauração e detalhes de operação são propostas a confirmar, não aprovações implícitas.
+
+## Revisão visual e autorização de implementação (05/12/2026)
+
+- Conceito visual aprovado em conversa: interface mais leve, editorial, divertida, com formas mais quadradas, elementos técnicos discretos e animações leves. A referência visual não será adicionada ao GitHub. Especificação textual: [visual-direction.md](visual-direction.md).
+- Revisão da escolha 7 da etapa 1: tema escuro é padrão, tema claro/branco é opcional e selecionável sem cadastro, com preferência persistida. Aplicar aos layouts públicos e administrativos; manter contraste e identidade.
+- Iniciar a implementação real na branch feat/community-platform, mantendo a branch documental intacta para o PR #20 e a main intacta. Nenhuma publicação ou abertura de PR de implementação foi autorizada ainda. As demais escolhas continuam válidas.
 
 ## Acompanhamento das etapas
 

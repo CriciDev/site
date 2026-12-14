@@ -1,0 +1,450 @@
+package catalog
+
+import (
+	"strings"
+
+	"cricidev/site/internal/content"
+	"cricidev/site/internal/media"
+)
+
+templ projectsPage(projects []content.Document, whatsapp string) {
+	<section class="section">
+		<div class="shell stack">
+			<header class="pageIntro">
+				<h1>Projetos oficiais</h1>
+				<p>Veja o que a comunidade está construindo e encontre onde você pode contribuir.</p>
+			</header>
+			if len(projects) == 0 {
+				<p class="emptyState">Ainda não há projetos publicados.</p>
+			} else {
+				<ul class="entryList">
+					for _, project := range projects {
+						<li class="entryRow">
+							<div>
+								<p class="entryLabel">{ ProjectStatus(project.Fields["status"]) }</p>
+								<h2><a href={ templ.URL("/projetos/" + project.Slug) }>{ project.Title }</a></h2>
+								<p>{ project.Fields["summary"] }</p>
+							</div>
+						</li>
+					}
+				</ul>
+			}
+			<div class="stack">
+				<h2>Sua ideia pode virar um projeto da comunidade.</h2>
+				<p>Compartilhe um problema que a gente possa resolver em conjunto ou uma ideia para fortalecer a região.</p>
+				<div class="actions">
+					<a class="button buttonPrimary" href="/projetos/sugerir">Propor um projeto</a>
+					if whatsapp != "" {
+						<a class="button buttonSecondary" href={ templ.URL(whatsapp) } data-track="cta_join_projects">Conversar no WhatsApp</a>
+					}
+				</div>
+			</div>
+		</div>
+	</section>
+}
+
+templ projectPage(view projectView) {
+	<section class="section">
+		<div class="shell stack">
+			<a href="/projetos">Voltar aos projetos</a>
+			<header class="pageIntro">
+				<p class="muted">{ ProjectStatus(view.Doc.Fields["status"]) }</p>
+				<h1>{ view.Doc.Title }</h1>
+				<p>{ view.Doc.Fields["summary"] }</p>
+			</header>
+			<section>
+				<h2>O que queremos construir</h2>
+				for _, paragraph := range lines(view.Doc.Fields["objective"]) {
+					<p>{ paragraph }</p>
+				}
+				if technologies := view.Doc.Fields["technologies"]; technologies != "" {
+					<h3>Tecnologias</h3>
+					<p>{ technologies }</p>
+				}
+				if link := view.Doc.Fields["url"]; validHTTPS(link) {
+					<p><a href={ templ.URL(link) }>Acessar site do projeto</a></p>
+				}
+				if len(view.Maintainers) > 0 {
+					<h3>Mantenedores e colaboradores</h3>
+					<ul>
+						for _, person := range view.Maintainers {
+							<li><a href={ templ.URL("/colaboradores#colaborador-" + person.Slug) }>{ person.Title }</a></li>
+						}
+					</ul>
+				}
+				if len(view.Materials) > 0 {
+					<h3>Materiais</h3>
+					<ul>
+						for _, material := range view.Materials {
+							<li><a href={ templ.URL("/conhecimento#material-" + material.Slug) }>{ material.Title }</a></li>
+						}
+					</ul>
+				}
+			</section>
+			<section>
+				<h2>Como contribuir</h2>
+				for _, paragraph := range lines(view.Doc.Fields["needs"]) {
+					<p>{ paragraph }</p>
+				}
+				<div class="actions">
+					if view.WhatsApp != "" {
+						<a class="button buttonPrimary" href={ templ.URL(view.WhatsApp) } data-track="cta_join_project">Conversar no WhatsApp</a>
+					}
+					if len(view.Repos) == 0 && view.GitHub != "" {
+						<a class="button buttonSecondary" href={ templ.URL(view.GitHub) } data-track="cta_github_projects">Ver o GitHub da comunidade</a>
+					}
+				</div>
+			</section>
+			<section>
+				<h2>Repositórios públicos</h2>
+				if len(view.Repos) == 0 {
+					if view.Unverified {
+						<p class="emptyState">Os dados dos repositórios estão indisponíveis no momento.</p>
+					} else {
+						<p class="emptyState">Este projeto ainda não tem repositório público vinculado.</p>
+					}
+				} else {
+					for _, repo := range view.Repos {
+						@repoSection(repo)
+					}
+					if view.Unverified {
+						<p class="muted">Alguns repositórios estão sem atualização pública disponível.</p>
+					}
+				}
+			</section>
+		</div>
+	</section>
+}
+
+templ repoSection(repo repositoryView) {
+	<article class="entryRow">
+		<div>
+			<h3><a href={ templ.URL(repoLink(repo.Name)) } data-track="cta_github_repo">{ repo.Name }</a></h3>
+			if repo.Description != "" {
+				<p>{ repo.Description }</p>
+			}
+			<p class="muted">
+				Fonte <a href={ templ.URL(repoLink(repo.Name)) }>GitHub</a> · Atualizado em
+				<time datetime={ repo.Updated.Format("2006-01-02T15:04:05Z07:00") }>{ repo.Updated.Format("02/01/2006 às 15:04 UTC") }</time>
+				if repo.Stale {
+					<span>· Dados desatualizados</span>
+				}
+			</p>
+			<ul>
+				<li>{ quantity(repo.Stars, "estrela", "estrelas") }</li>
+				if len(repo.Languages) > 0 {
+					<li>{ strings.Join(repo.Languages, ", ") }</li>
+				}
+				if repo.Contributors != nil {
+					<li><a href={ templ.URL(repoLink(repo.Name) + "/graphs/contributors") }>{ quantity(*repo.Contributors, "contribuidor", "contribuidores") } no GitHub</a></li>
+				} else {
+					<li><a href={ templ.URL(repoLink(repo.Name) + "/graphs/contributors") }>Contribuidores no GitHub</a></li>
+				}
+			</ul>
+			<h4>Issues para contribuir</h4>
+			if len(repo.Issues) == 0 {
+				<p class="muted">Nenhuma tarefa aberta com as etiquetas de contribuição.</p>
+			} else {
+				<ul class="entryList">
+					for _, issue := range repo.Issues {
+						<li class="entryRow">
+							<a href={ templ.URL(issueLink(repo.Name, issue.Number)) }>{ issue.Title }</a>
+							<span class="muted">{ issue.Label }</span>
+						</li>
+					}
+				</ul>
+			}
+			if len(repo.Activity) > 0 {
+				<h4>Atividade recente</h4>
+				<ul class="entryList">
+					for _, activity := range repo.Activity {
+						<li class="entryRow">
+							<a href={ templ.URL(repoLink(repo.Name) + activity.Path) }>{ activity.Title }</a>
+							<span class="muted">{ activity.Type } · <time datetime={ activity.Date.Format("2006-01-02T15:04:05Z07:00") }>{ activity.Date.Format("02/01/2006") }</time></span>
+						</li>
+					}
+				</ul>
+			}
+		</div>
+	</article>
+}
+
+templ ecosystemPage(view directoryView) {
+	<section class="section">
+		<div class="shell stack" data-filter>
+			<header class="pageIntro">
+				<h1>Ecossistema regional</h1>
+				<p>Empresas de tecnologia, instituições de formação e comunidades parceiras do Sul de Santa Catarina.</p>
+			</header>
+			<form class="stack" method="get" action="/ecossistema" hx-get="/ecossistema" hx-select="#directoryResults > *" hx-target="#directoryResults" hx-swap="innerHTML" hx-push-url="true" aria-label="Filtrar o ecossistema">
+				<div class="formGrid">
+					<label class="formField">
+						Tipo
+						<select name="tipo">
+							<option value="">Todos</option>
+							for _, option := range ecosystemTypes {
+								<option value={ option.Value } selected?={ view.Type == option.Value }>{ option.Label }</option>
+							}
+						</select>
+					</label>
+					<label class="formField">
+						Cidade ou região
+						<select name="cidade">
+							<option value="">Todas</option>
+							for _, city := range view.Cities {
+								<option value={ city } selected?={ view.City == city }>{ city }</option>
+							}
+						</select>
+					</label>
+					<label class="formField">
+						Área
+						<select name="area">
+							<option value="">Todas</option>
+							for _, category := range view.Categories {
+								<option value={ category } selected?={ view.Category == category }>{ category }</option>
+							}
+						</select>
+					</label>
+				</div>
+				<div class="actions">
+					<button class="button buttonPrimary" type="submit">Filtrar</button>
+					<a class="button buttonSecondary" href="/ecossistema">Limpar filtros</a>
+				</div>
+			</form>
+			<p class="filterStatus" role="status" data-filter-status></p>
+			<div id="directoryResults" class="stack" aria-live="polite" data-filter-results>
+				if len(view.Entries) == 0 {
+					if view.Type != "" || view.City != "" || view.Category != "" {
+						<p class="emptyState">Nenhum cadastro encontrado para esses filtros.</p>
+					} else {
+						<p class="emptyState">Ainda não há cadastros publicados no diretório.</p>
+					}
+				} else {
+					@directorySection("Empresas", sectionEntries(view.Entries, "empresa"))
+					@directorySection("Instituições, cursos e iniciativas", sectionEntries(view.Entries, "instituicao", "curso", "iniciativa"))
+					@directorySection("Comunidades parceiras", sectionEntries(view.Entries, "comunidade"))
+				}
+			</div>
+			<section>
+				<h2>Como funciona o diretório</h2>
+				<p>A listagem é gratuita. A equipe verifica atuação regional, relevância tecnológica e canais institucionais. Parceiros e apoiadores confirmados também podem aparecer na <a href="/apoie">página de apoio</a>.</p>
+				<p><a href="/contato">Solicitar inclusão, correção ou retirada</a></p>
+			</section>
+		</div>
+	</section>
+}
+
+templ directorySection(title string, entries []editorialEntry) {
+	if len(entries) > 0 {
+		<section>
+			<h2>{ title }</h2>
+			<ul class="entryList">
+				for _, entry := range entries {
+					<li class="entryRow">
+						@editorialMark(entry.Image)
+						<div>
+							<h3>
+								if validHTTPS(entry.Fields["url"]) {
+									<a href={ templ.URL(entry.Fields["url"]) }>{ entry.Title }</a>
+								} else {
+									{ entry.Title }
+								}
+							</h3>
+							<p class="muted">{ optionLabel(ecosystemTypes, entry.Fields["type"]) } · { entry.Fields["city"] } · { entry.Fields["category"] }</p>
+							<p>{ entry.Fields["summary"] }</p>
+							if date := dateLabel(entry.Fields["reviewed"]); date != "" {
+								<p class="muted">Revisado em <time datetime={ entry.Fields["reviewed"] }>{ date }</time></p>
+							}
+						</div>
+					</li>
+				}
+			</ul>
+		</section>
+	}
+}
+
+templ knowledgePage(view knowledgeView) {
+	<section class="section">
+		<div class="shell stack" data-filter>
+			<header class="pageIntro">
+				<h1>Conhecimento</h1>
+				<p>Materiais de encontros, artigos, guias e tutoriais para consultar e compartilhar.</p>
+			</header>
+			<form class="stack" method="get" action="/conhecimento" hx-get="/conhecimento" hx-select="#knowledgeResults > *" hx-target="#knowledgeResults" hx-swap="innerHTML" hx-push-url="true" aria-label="Buscar materiais">
+				<div class="formGrid">
+					<label class="formField">
+						Buscar por título, tema ou autoria
+						<input type="search" name="q" value={ view.Search } maxlength="120"/>
+					</label>
+					<label class="formField">
+						Tipo
+						<select name="tipo">
+							<option value="">Todos</option>
+							for _, option := range materialTypes {
+								<option value={ option.Value } selected?={ view.Type == option.Value }>{ option.Label }</option>
+							}
+						</select>
+					</label>
+					<label class="formField">
+						Tema
+						<select name="tema">
+							<option value="">Todos</option>
+							for _, topic := range view.Topics {
+								<option value={ topic } selected?={ view.Topic == topic }>{ topic }</option>
+							}
+						</select>
+					</label>
+				</div>
+				<div class="actions">
+					<button class="button buttonPrimary" type="submit">Buscar materiais</button>
+					<a class="button buttonSecondary" href="/conhecimento">Limpar filtros</a>
+				</div>
+			</form>
+			<p class="filterStatus" role="status" data-filter-status></p>
+			<div id="knowledgeResults" aria-live="polite" data-filter-results>
+				if len(view.Entries) == 0 {
+					if view.Filtered {
+						<p class="emptyState">Nenhum material encontrado para esses filtros.</p>
+					} else {
+						<p class="emptyState">Ainda não há materiais publicados.</p>
+					}
+				} else {
+					<ul class="entryList">
+						for _, entry := range view.Entries {
+							<li class="entryRow" id={ "material-" + entry.Slug }>
+								<div>
+									<h2><a href={ templ.URL(media.MaterialURL(entry.Document)) }>{ entry.Title }</a></h2>
+									<p class="muted">
+										{ optionLabel(materialTypes, entry.Fields["kind"]) }
+										if topic := entry.Fields["topic"]; topic != "" {
+											<span>· { topic }</span>
+										}
+									</p>
+									<p>{ entry.Fields["summary"] }</p>
+									<p class="muted">
+										{ entry.Fields["author"] } · { materialSource(entry.Document) }
+										if date := dateLabel(entry.Fields["date"]); date != "" {
+											<span>· <time datetime={ entry.Fields["date"] }>{ date }</time></span>
+										}
+									</p>
+									if entry.Fields["license"] != "" {
+										<p class="muted">{ entry.Fields["license"] }</p>
+									}
+									if entry.Event != "" {
+										<p><a href={ templ.URL("/eventos/" + entry.Event) }>Ver evento relacionado</a></p>
+									}
+								</div>
+							</li>
+						}
+					</ul>
+				}
+			</div>
+		</div>
+	</section>
+}
+
+templ contributorsPage(entries []editorialEntry) {
+	<section class="section">
+		<div class="shell stack">
+			<header class="pageIntro">
+				<h1>Quem constrói a comunidade</h1>
+				<p>Código, revisão, palestras, fotos, organização e conteúdo. Cada contribuição tem autoria.</p>
+			</header>
+			if len(entries) == 0 {
+				<p class="emptyState">Ainda não há reconhecimentos publicados.</p>
+			} else {
+				<ul class="entryList">
+					for _, entry := range entries {
+						<li class="entryRow" id={ "colaborador-" + entry.Slug }>
+							@editorialMark(entry.Image)
+							<div>
+								<h2>{ entry.Title }</h2>
+								<p class="muted">
+									{ optionLabel(contributionTypes, entry.Fields["type"]) }
+									if role := entry.Fields["role"]; role != "" {
+										<span>· { role }</span>
+									}
+								</p>
+								<p>{ entry.Fields["summary"] }</p>
+								if validHTTPS(entry.Fields["url"]) || entry.Project != "" || entry.Event != "" {
+									<div class="actions">
+										if validHTTPS(entry.Fields["url"]) {
+											<a href={ templ.URL(entry.Fields["url"]) }>Link profissional</a>
+										}
+										if entry.Project != "" {
+											<a href={ templ.URL("/projetos/" + entry.Project) }>Ver projeto</a>
+										}
+										if entry.Event != "" {
+											<a href={ templ.URL("/eventos/" + entry.Event) }>Ver evento</a>
+										}
+									</div>
+								}
+							</div>
+						</li>
+					}
+				</ul>
+			}
+			<p><a href="/privacidade/solicitar">Pedir correção ou remoção de um reconhecimento</a></p>
+		</div>
+	</section>
+}
+
+templ supportersList(entries []editorialEntry) {
+	<section>
+		<h2>Quem apoia</h2>
+		if len(entries) == 0 {
+			<p class="emptyState">Ainda não há apoios publicados.</p>
+		} else {
+			<ul class="entryList">
+				for _, entry := range entries {
+					<li class="entryRow">
+						@editorialMark(entry.Image)
+						<div>
+							<h3>
+								if validHTTPS(entry.Fields["url"]) {
+									<a href={ templ.URL(entry.Fields["url"]) }>{ entry.Title }</a>
+								} else {
+									{ entry.Title }
+								}
+							</h3>
+							<p class="muted">{ optionLabel(supportTypes, entry.Fields["type"]) }</p>
+							<p>{ entry.Fields["summary"] }</p>
+							if period := entry.Fields["period"]; period != "" {
+								<p class="muted">{ period }</p>
+							}
+						</div>
+					</li>
+				}
+			</ul>
+		}
+	</section>
+}
+
+templ editorialMark(image string) {
+	if image != "" {
+		<img class="catalogMark" src={ image } alt="" width="80" height="80" loading="lazy" decoding="async"/>
+	}
+}
+
+templ newsPage(doc content.Document) {
+	<article class="section">
+		<div class="shell stack">
+			<a href="/#novidades">Voltar às novidades</a>
+			<header class="pageIntro">
+				if date := dateLabel(doc.Fields["date"]); date != "" {
+					<p class="muted"><time datetime={ doc.Fields["date"] }>{ date }</time></p>
+				}
+				<h1>{ doc.Title }</h1>
+				<p>{ doc.Fields["summary"] }</p>
+			</header>
+			<div>
+				for _, paragraph := range lines(doc.Fields["body"]) {
+					<p>{ paragraph }</p>
+				}
+			</div>
+			if link := doc.Fields["url"]; validHTTPS(link) {
+				<p><a href={ templ.URL(link) }>Acessar a fonte</a></p>
+			}
+		</div>
+	</article>
+}

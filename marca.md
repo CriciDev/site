@@ -1,7 +1,9 @@
 # Manual de Marca — Criciúma Devs
 
-Versão: 0.1
+Versão: 0.1 (revisão de aplicação no site em 05/12/2026)
 Uso: contexto para IA gerar site, posts, textos, identidade visual e componentes da comunidade.
+
+**Adendo de aplicação aprovado em 05/12/2026:** preservar identidade, logos, paleta e tipografia; a [direção visual aprovada](docs/visual-direction.md) prevalece nas escolhas de interface do site. Dark permanece padrão; oferecer white/light mode opcional. Interfaces mais retangulares, cantos discretos (2–6px como referência), composição editorial, menos cards e microinterações leves. As referências de radius, cor e composição abaixo são históricas/sugestões; adaptar tokens para os dois temas com contraste acessível. Não usar mockups ou fotos geradas como conteúdo real.
 
 ---
 
@@ -976,7 +978,7 @@ Site oficial deve ser mais limpo.
 ## 25. Regras para IA gerar o site
 
 A IA deve:
-- criar um site dark, moderno e responsivo;
+- criar um site moderno e responsivo, dark por padrão e claro opcional;
 - usar Space Grotesk para títulos;
 - usar Inter para textos;
 - usar JetBrains Mono para detalhes técnicos;

@@ -8,7 +8,7 @@ package home
 import "github.com/a-h/templ"
 import templruntime "github.com/a-h/templ/runtime"
 
-func Page() templ.Component {
+func Body(data Data) templ.Component {
 	return templruntime.GeneratedTemplate(func(templ_7745c5c3_Input templruntime.GeneratedComponentInput) (templ_7745c5c3_Err error) {
 		templ_7745c5c3_W, ctx := templ_7745c5c3_Input.Writer, templ_7745c5c3_Input.Context
 		if templ_7745c5c3_CtxErr := ctx.Err(); templ_7745c5c3_CtxErr != nil {
@@ -29,7 +29,707 @@ func Page() templ.Component {
 			templ_7745c5c3_Var1 = templ.NopComponent
 		}
 		ctx = templ.ClearChildren(ctx)
-		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 1, "<!doctype html><html lang=\"pt-BR\"><head><meta charset=\"utf-8\"><meta name=\"viewport\" content=\"width=device-width, initial-scale=1\"><meta name=\"color-scheme\" content=\"dark\"><meta name=\"theme-color\" content=\"#0b1020\"><meta name=\"robots\" content=\"index,follow,max-image-preview:large\"><title>Criciúma Devs | Comunidade de programação em Criciúma e região</title><meta name=\"description\" content=\"Criciúma Devs é a comunidade de quem programa em Criciúma e região. Entre para trocar ideias, aprender junto e participar de projetos e eventos.\"><link rel=\"canonical\" href=\"https://criciumadevs.com.br/\"><link rel=\"me\" href=\"https://github.com/CriciDev\"><link rel=\"icon\" type=\"image/svg+xml\" href=\"/assets/img/logo-icon.svg\"><meta property=\"og:locale\" content=\"pt_BR\"><meta property=\"og:site_name\" content=\"Criciúma Devs\"><meta property=\"og:title\" content=\"Criciúma Devs | Comunidade de programação em Criciúma e região\"><meta property=\"og:description\" content=\"Criciúma Devs é a comunidade de quem programa em Criciúma e região. Entre para trocar ideias, aprender junto e participar de projetos e eventos.\"><meta property=\"og:type\" content=\"website\"><meta property=\"og:url\" content=\"https://criciumadevs.com.br/\"><meta property=\"og:image\" content=\"https://criciumadevs.com.br/assets/img/logo-header.png\"><meta property=\"og:image:alt\" content=\"Criciúma Devs - comunidade de programação em Criciúma e região\"><meta name=\"twitter:card\" content=\"summary_large_image\"><meta name=\"twitter:title\" content=\"Criciúma Devs | Comunidade de programação em Criciúma e região\"><meta name=\"twitter:description\" content=\"Criciúma Devs é a comunidade de quem programa em Criciúma e região. Entre para trocar ideias, aprender junto e participar de projetos e eventos.\"><meta name=\"twitter:url\" content=\"https://criciumadevs.com.br/\"><meta name=\"twitter:image\" content=\"https://criciumadevs.com.br/assets/img/logo-header.png\"><meta name=\"twitter:image:alt\" content=\"Criciúma Devs - comunidade de programação em Criciúma e região\"><script type=\"application/ld+json\">\n\t\t\t\t{\n\t\t\t\t\t\"@context\": \"https://schema.org\",\n\t\t\t\t\t\"@type\": \"Organization\",\n\t\t\t\t\t\"name\": \"Criciúma Devs\",\n\t\t\t\t\t\"url\": \"https://criciumadevs.com.br/\",\n\t\t\t\t\t\"sameAs\": [\n\t\t\t\t\t\t\"https://github.com/CriciDev\"\n\t\t\t\t\t]\n\t\t\t\t}\n\t\t\t</script><link rel=\"preconnect\" href=\"https://fonts.googleapis.com\"><link rel=\"preconnect\" href=\"https://fonts.gstatic.com\" crossorigin><link href=\"https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;700&family=Space+Grotesk:wght@400;500;700&display=swap\" rel=\"stylesheet\"><script defer src=\"https://cdn.jsdelivr.net/npm/alpinejs@3.14.9/dist/cdn.min.js\"></script><script src=\"https://unpkg.com/htmx.org@1.9.12\" defer></script><link rel=\"stylesheet\" href=\"/assets/css/app.css\"><script defer src=\"/assets/js/analytics.js\"></script><script defer src=\"/assets/js/navigation.js\"></script><script defer src=\"/assets/js/motion.js\"></script></head><body><header class=\"topBar\"><div class=\"shell topBarInner\"><a class=\"brand\" href=\"#inicio\" aria-label=\"Criciúma Devs\"><img class=\"brandMark\" src=\"/assets/img/logo-header.png\" alt=\"\" aria-hidden=\"true\"> <span class=\"brandText\"><strong>Criciúma Devs</strong> <small>CriciDev</small></span></a><nav class=\"siteNav navDesktop\" aria-label=\"Navegação principal\"><a href=\"#por-que\">Por que</a> <a href=\"#participar\">Participar</a> <a href=\"#projetos\">Projetos</a> <a href=\"#eventos\">Eventos</a> <a href=\"#apoio\">Apoiar</a> <a href=\"#quem-mantem\">Quem faz</a> <a href=\"#contato\">Contato</a></nav><details class=\"navDisclosure\"><summary class=\"navToggle\" aria-controls=\"site-nav\" aria-label=\"Abrir ou fechar navegação\"><span aria-hidden=\"true\"></span> <span aria-hidden=\"true\"></span> <span aria-hidden=\"true\"></span></summary><nav id=\"site-nav\" class=\"siteNav navMobile\" aria-label=\"Navegação mobile\"><a href=\"#por-que\">Por que</a> <a href=\"#participar\">Participar</a> <a href=\"#projetos\">Projetos</a> <a href=\"#eventos\">Eventos</a> <a href=\"#apoio\">Apoiar</a> <a href=\"#quem-mantem\">Quem faz</a> <a href=\"#contato\">Contato</a></nav></details></div></header><main><section id=\"inicio\" class=\"hero\"><div class=\"shell heroGrid\"><div class=\"heroCopy\"><p class=\"heroBadge\">comunidade dev <span aria-hidden=\"true\">•</span> Criciúma/SC</p><h1><span>Código,</span> <span>gente</span> <span>e Criciúma.</span></h1><p class=\"lead\">Somos uma galera de Criciúma e região que curte programar, trocar ideia e fazer coisa útil junto.</p><p class=\"support\">Se você tá estudando, trabalhando ou tentando entrar na área, cola com a gente.</p><div class=\"actions\"><a class=\"button buttonPrimary\" data-track=\"cta_join_hero\" href=\"https://chat.whatsapp.com/BfQopKN9ieVAz20FFwP1mb\" target=\"_blank\" rel=\"noreferrer\">Entrar no grupo do WhatsApp</a> <a class=\"button buttonSecondary\" data-track=\"cta_github_hero\" href=\"https://github.com/CriciDev/site\" target=\"_blank\" rel=\"noreferrer\">Contribuir no GitHub</a></div><p class=\"actionNote\">Os links abrem em uma nova aba.</p><div class=\"terminal\"><span class=\"terminalLabel\">status:</span> <span>construindo comunidade<span class=\"terminalCursor\" aria-hidden=\"true\">_</span></span></div></div><div class=\"heroPanel\"><div class=\"panel\"><div class=\"panelHeader\"><span class=\"panelLabel\">agora no ar</span> <span class=\"panelLive\"><span class=\"statusDot\" aria-hidden=\"true\"></span> aberto</span></div><p class=\"panelTitle\">Começa por aqui.</p><p class=\"panelIntro\">O site e o código estão abertos para a comunidade construir junto.</p><div class=\"panelContributors\"><img class=\"panelContributorsImage\" src=\"https://contrib.rocks/image?repo=CriciDev/site\" alt=\"Contribuidores do repositório CriciDev/site\" loading=\"eager\" decoding=\"async\" referrerpolicy=\"no-referrer\"> <span>gente que já ajuda a construir</span></div><div class=\"panelProofList\"><a class=\"panelProof\" data-track=\"cta_project_github_hero\" href=\"https://github.com/CriciDev/site\" target=\"_blank\" rel=\"noreferrer\"><span class=\"panelProofIndex\" aria-hidden=\"true\">01</span> <span class=\"panelProofCopy\"><strong>Projeto aberto</strong> <small>Site da comunidade no GitHub</small></span> <span class=\"panelProofAction\">Ver código</span></a> <a class=\"panelProof\" data-track=\"cta_contributors_hero\" href=\"https://github.com/CriciDev/site/graphs/contributors\" target=\"_blank\" rel=\"noreferrer\"><span class=\"panelProofIndex\" aria-hidden=\"true\">02</span> <span class=\"panelProofCopy\"><strong>Gente contribuindo</strong> <small>Contribuidores visíveis no projeto</small></span> <span class=\"panelProofAction\">Ver quem faz</span></a></div><div class=\"panelSignal\"><span class=\"statusDot\" aria-hidden=\"true\"></span><span>build: em público_</span></div></div></div></div></section><section id=\"por-que\" class=\"section\"><div class=\"shell\"><div class=\"sectionHead\"><h2>Dev não precisa ficar sozinho.</h2></div><div class=\"sectionBody grid grid2\"><p class=\"text\">Tecnologia muda o tempo todo. Ter gente por perto ajuda a destravar dúvida, trocar experiência e sair do estudo pra prática.</p><p class=\"text\">O Criciúma Devs existe pra juntar quem quer aprender, ensinar, contribuir e fortalecer a cena local.</p></div><div class=\"cardGrid\"><article class=\"card\"><h3>Aprender junto</h3><p>Trocar conhecimento com gente em fases diferentes da carreira.</p></article><article class=\"card\"><h3>Construir projetos reais</h3><p>Participar de coisa aberta e deixar portfólio com uso real.</p></article><article class=\"card\"><h3>Conectar pessoas</h3><p>Juntar estudantes, devs, empresas e quem curte tecnologia.</p></article><article class=\"card\"><h3>Fortalecer Criciúma</h3><p>Mostrar que a cidade tem gente e projeto pra valer.</p></article></div></div></section><section id=\"participar\" class=\"section sectionAlt\"><div class=\"shell\"><div class=\"sectionHead\"><h2>Faça parte da comunidade.</h2></div><div class=\"sectionBody grid grid2\"><div><p class=\"text\">A comunidade é aberta pra quem quer aprender, colaborar ou só acompanhar o que rola por aqui.</p><ul class=\"list\"><li>começa pelo grupo do WhatsApp;</li><li>conhece o projeto aberto no GitHub;</li><li>manda uma ideia de evento;</li><li>contribui com código, design, conteúdo ou ideia;</li><li>aparece quando sair o primeiro encontro.</li></ul></div><div class=\"callout\"><p class=\"calloutTitle\">Não precisa chegar sabendo tudo.</p><p class=\"calloutText\">Uma sugestão, revisão, layout, código ou texto também contam.</p><div class=\"actions\"><a class=\"button buttonPrimary\" data-track=\"cta_join_participar\" href=\"https://chat.whatsapp.com/BfQopKN9ieVAz20FFwP1mb\" target=\"_blank\" rel=\"noreferrer\">Entrar no grupo do WhatsApp</a> <a class=\"button buttonSecondary\" data-track=\"cta_github_participar\" href=\"https://github.com/CriciDev/site\" target=\"_blank\" rel=\"noreferrer\">Conhecer o projeto</a></div></div></div></div></section><section id=\"projetos\" class=\"section\"><div class=\"shell\"><div class=\"sectionHead\"><h2>Um projeto aberto para construir junto.</h2></div><div class=\"project\"><div class=\"projectContent\"><h3>Site da comunidade</h3><p>Página oficial do Criciúma Devs com o básico pra entender a comunidade, os eventos e como falar com a gente.</p><p class=\"projectStatus\">status: em construção</p></div><div class=\"projectLinks\"><a class=\"button buttonSecondary\" data-track=\"cta_project_github\" href=\"https://github.com/CriciDev/site\" target=\"_blank\" rel=\"noreferrer\">Conhecer o projeto</a> <a class=\"button buttonPrimary\" data-track=\"cta_project_contribuir\" href=\"https://github.com/CriciDev/site\" target=\"_blank\" rel=\"noreferrer\">Contribuir no GitHub</a></div></div></div></section><section id=\"eventos\" class=\"section sectionAlt\"><div class=\"shell\"><div class=\"sectionHead\"><h2>O primeiro encontro pode começar com uma ideia.</h2></div><div class=\"callout calloutWide\"><p class=\"calloutTitle\">Ainda não tem encontro marcado.</p><p class=\"calloutText\">A comunidade tá começando, então os primeiros encontros podem sair das sugestões de quem participa.</p><a class=\"button buttonSecondary\" data-track=\"cta_evento_sugerir\" href=\"https://github.com/CriciDev/site/issues/new\" target=\"_blank\" rel=\"noreferrer\">Abrir issue para sugerir o encontro</a></div></div></section><section id=\"apoio\" class=\"section\"><div class=\"shell\"><div class=\"sectionHead\"><h2>A rede de apoio começa agora.</h2></div><div class=\"callout calloutWide\"><p class=\"calloutTitle\">Sua empresa pode dar o próximo passo.</p><p class=\"calloutText\">Se sua empresa quiser apoiar com espaço, divulgação, mentoria ou patrocínio, fala com a gente.</p><a class=\"button buttonSecondary\" data-track=\"cta_apoio\" href=\"mailto:contato@criciuma.dev\">Enviar e-mail sobre apoio</a></div></div></section><section id=\"quem-mantem\" class=\"section sectionAlt\"><div class=\"shell\"><div class=\"sectionHead\"><h2>Quem constrói isso.</h2></div><div class=\"sectionBody sectionBodyContributors\"><div class=\"contributorsCopy\"><p class=\"text\">Esse site é mantido por gente da comunidade. Cada contribuição ajuda a tirar a ideia do papel.</p><p class=\"text\">Quer entrar nessa? Tem espaço pra somar.</p><div class=\"actions\"><a class=\"button buttonSecondary\" data-track=\"cta_github_contributors\" href=\"https://github.com/CriciDev/site\" target=\"_blank\" rel=\"noreferrer\">Ver contribuições no GitHub</a></div></div></div><div class=\"cardGrid\"><article class=\"card cardSoft\"><h3>Desenvolvimento frontend</h3><p>Montar as páginas, componentes e detalhes visuais.</p></article><article class=\"card cardSoft\"><h3>Conteúdo e revisão</h3><p>Lapidar texto, tom de voz e consistência da marca.</p></article><article class=\"card cardSoft\"><h3>Infraestrutura</h3><p>Organizar os bastidores e manter tudo rodando.</p></article><article class=\"card cardSoft\"><h3>Ideias e sugestões</h3><p>Qualquer pessoa pode ajudar a decidir o que entra no site.</p></article></div></div></section><section id=\"contato\" class=\"section cta\"><div class=\"shell ctaBox\"><h2>Criciúma tem dev. Agora tem comunidade.</h2><p class=\"lead leadCompact\">Entre no grupo, acompanhe os encontros e ajude a fazer esse espaço crescer.</p><div class=\"actions\"><a class=\"button buttonPrimary\" data-track=\"cta_join_footer\" href=\"https://chat.whatsapp.com/BfQopKN9ieVAz20FFwP1mb\" target=\"_blank\" rel=\"noreferrer\">Entrar no grupo do WhatsApp</a> <a class=\"button buttonSecondary\" data-track=\"cta_github_footer\" href=\"https://github.com/CriciDev/site\" target=\"_blank\" rel=\"noreferrer\">Contribuir no GitHub</a></div></div></section></main><footer class=\"footer\"><div class=\"shell footerInner\"><div class=\"footerIdentity\"><a class=\"footerBrand\" href=\"#inicio\">Criciúma Devs</a><p>Comunidade dev de Criciúma e região.</p></div><nav class=\"footerNav\" aria-label=\"Links do rodapé\"><a href=\"#por-que\">Sobre</a> <a href=\"#projetos\">Projetos</a> <a href=\"https://github.com/CriciDev/site\" target=\"_blank\" rel=\"noreferrer\">GitHub</a> <a href=\"mailto:contato@criciuma.dev\">Contato</a></nav><p class=\"footerStatus\"><span class=\"statusDot\" aria-hidden=\"true\"></span> build: em público_</p></div></footer></body></html>")
+		photos := heroPhotos(data.Photos)
+		intro := data.Intro
+		if intro == "" {
+			intro = defaultIntro
+		}
+		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 1, "<section id=\"inicio\" class=\"shell hero\"><div class=\"heroCopy\"><p class=\"eyebrow\"><span class=\"locationDot\" aria-hidden=\"true\"></span> Criciúma e Sul de Santa Catarina</p><h1>Código, gente <span>e Criciúma.</span></h1><p class=\"lead\">")
+		if templ_7745c5c3_Err != nil {
+			return templ_7745c5c3_Err
+		}
+		var templ_7745c5c3_Var2 string
+		templ_7745c5c3_Var2, templ_7745c5c3_Err = templ.JoinStringErrs(intro)
+		if templ_7745c5c3_Err != nil {
+			return templ.Error{Err: templ_7745c5c3_Err, FileName: `pages/home/page.templ`, Line: 15, Col: 26}
+		}
+		_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var2))
+		if templ_7745c5c3_Err != nil {
+			return templ_7745c5c3_Err
+		}
+		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 2, "</p><div class=\"actions\">")
+		if templ_7745c5c3_Err != nil {
+			return templ_7745c5c3_Err
+		}
+		if data.Settings.WhatsApp != "" {
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 3, "<a class=\"button buttonPrimary\" data-track=\"cta_join_hero\" href=\"")
+			if templ_7745c5c3_Err != nil {
+				return templ_7745c5c3_Err
+			}
+			var templ_7745c5c3_Var3 templ.SafeURL
+			templ_7745c5c3_Var3, templ_7745c5c3_Err = templ.JoinURLErrs(data.Settings.WhatsApp)
+			if templ_7745c5c3_Err != nil {
+				return templ.Error{Err: templ_7745c5c3_Err, FileName: `pages/home/page.templ`, Line: 18, Col: 93}
+			}
+			_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var3))
+			if templ_7745c5c3_Err != nil {
+				return templ_7745c5c3_Err
+			}
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 4, "\">Entrar no WhatsApp <span aria-hidden=\"true\">↗</span></a> ")
+			if templ_7745c5c3_Err != nil {
+				return templ_7745c5c3_Err
+			}
+		}
+		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 5, "<a class=\"button buttonSecondary\" href=\"/sobre\">Conhecer a comunidade</a></div></div>")
+		if templ_7745c5c3_Err != nil {
+			return templ_7745c5c3_Err
+		}
+		if len(photos) > 0 {
+			templ_7745c5c3_Err = photoCarousel(photos).Render(ctx, templ_7745c5c3_Buffer)
+			if templ_7745c5c3_Err != nil {
+				return templ_7745c5c3_Err
+			}
+		} else {
+			templ_7745c5c3_Err = terminalWindow().Render(ctx, templ_7745c5c3_Buffer)
+			if templ_7745c5c3_Err != nil {
+				return templ_7745c5c3_Err
+			}
+		}
+		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 6, "</section><div class=\"terminalStrip\"><div class=\"shell terminalStripInner\"><span><span aria-hidden=\"true\">&gt; </span>build: em comunidade<span class=\"terminalCursor\" aria-hidden=\"true\">_</span></span> <span>Encontros <span aria-hidden=\"true\">/</span> Projetos abertos <span aria-hidden=\"true\">/</span> Troca de experiências</span></div></div><section id=\"eventos\" class=\"shell section\" aria-labelledby=\"agendaTitulo\"><div class=\"sectionHead\"><div><h2 id=\"agendaTitulo\">Próximos encontros</h2><p class=\"muted\">Eventos do Criciúma Devs e de comunidades parceiras.</p></div><a class=\"textLink\" href=\"/eventos\">Ver agenda completa <span aria-hidden=\"true\">↗</span></a></div>")
+		if templ_7745c5c3_Err != nil {
+			return templ_7745c5c3_Err
+		}
+		if len(data.Events) == 0 {
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 7, "<div class=\"emptyState\"><p><strong>Nenhum encontro marcado ainda.</strong></p><p>Tem ideia de tema? <a href=\"/eventos/sugerir\">Sugira um encontro</a> ")
+			if templ_7745c5c3_Err != nil {
+				return templ_7745c5c3_Err
+			}
+			if data.Settings.WhatsApp != "" {
+				templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 8, "ou <a data-track=\"cta_join_events\" href=\"")
+				if templ_7745c5c3_Err != nil {
+					return templ_7745c5c3_Err
+				}
+				var templ_7745c5c3_Var4 templ.SafeURL
+				templ_7745c5c3_Var4, templ_7745c5c3_Err = templ.JoinURLErrs(data.Settings.WhatsApp)
+				if templ_7745c5c3_Err != nil {
+					return templ.Error{Err: templ_7745c5c3_Err, FileName: `pages/home/page.templ`, Line: 50, Col: 70}
+				}
+				_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var4))
+				if templ_7745c5c3_Err != nil {
+					return templ_7745c5c3_Err
+				}
+				templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 9, "\">compartilhe no grupo</a> ")
+				if templ_7745c5c3_Err != nil {
+					return templ_7745c5c3_Err
+				}
+			}
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 10, ".</p></div>")
+			if templ_7745c5c3_Err != nil {
+				return templ_7745c5c3_Err
+			}
+		} else {
+			templ_7745c5c3_Err = entryList(data.Events).Render(ctx, templ_7745c5c3_Buffer)
+			if templ_7745c5c3_Err != nil {
+				return templ_7745c5c3_Err
+			}
+		}
+		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 11, "</section><section class=\"shell section talkSection\" aria-labelledby=\"palestrarTitulo\"><div class=\"talkCallout\"><div><h2 id=\"palestrarTitulo\">Sua palestra pode ser o nosso próximo evento.</h2><p>Uma ideia, um projeto ou algo que você aprendeu pode ajudar quem está começando. Você pode propor um tema mesmo sem experiência em palco ou apresentação pronta.</p></div><a class=\"button talkAction\" href=\"/eventos/palestrar\">Quero compartilhar minha ideia <span aria-hidden=\"true\">↗</span></a></div></section><div class=\"shell section exploreGrid\"><section id=\"projetos\" class=\"exploreSection\" aria-labelledby=\"projetosTitulo\"><div class=\"sectionHead\"><h2 id=\"projetosTitulo\">Projetos abertos</h2><a class=\"textLink\" href=\"/projetos\">Ver projetos <span aria-hidden=\"true\">↗</span></a></div>")
+		if templ_7745c5c3_Err != nil {
+			return templ_7745c5c3_Err
+		}
+		if len(data.Projects) == 0 {
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 12, "<p class=\"muted\">Nenhum projeto em destaque no momento.</p>")
+			if templ_7745c5c3_Err != nil {
+				return templ_7745c5c3_Err
+			}
+		} else {
+			templ_7745c5c3_Err = entryList(data.Projects).Render(ctx, templ_7745c5c3_Buffer)
+			if templ_7745c5c3_Err != nil {
+				return templ_7745c5c3_Err
+			}
+		}
+		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 13, "</section><section id=\"fotos\" class=\"exploreSection\" aria-labelledby=\"galeriaTitulo\"><div class=\"sectionHead\"><h2 id=\"galeriaTitulo\">Galeria</h2><a class=\"textLink\" href=\"/galeria\">Ver galeria <span aria-hidden=\"true\">↗</span></a></div>")
+		if templ_7745c5c3_Err != nil {
+			return templ_7745c5c3_Err
+		}
+		if len(data.Photos) == 0 {
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 14, "<p class=\"muted\">A galeria ainda está compilando.</p>")
+			if templ_7745c5c3_Err != nil {
+				return templ_7745c5c3_Err
+			}
+		} else {
+			templ_7745c5c3_Err = entryList(data.Photos).Render(ctx, templ_7745c5c3_Buffer)
+			if templ_7745c5c3_Err != nil {
+				return templ_7745c5c3_Err
+			}
+		}
+		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 15, "</section><section class=\"exploreSection\" aria-labelledby=\"conhecimentoTitulo\"><div class=\"sectionHead\"><h2 id=\"conhecimentoTitulo\">Conhecimento</h2><a class=\"textLink\" href=\"/conhecimento\">Ver biblioteca <span aria-hidden=\"true\">↗</span></a></div><p class=\"muted\">Passe pelas referências, tutoriais e materiais dos encontros.</p></section><section class=\"exploreSection\" aria-labelledby=\"novidadesTitulo\"><div class=\"sectionHead\"><h2 id=\"novidadesTitulo\">Novidades</h2></div>")
+		if templ_7745c5c3_Err != nil {
+			return templ_7745c5c3_Err
+		}
+		if len(data.News) == 0 {
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 16, "<p class=\"muted\">Sem novidades publicadas por aqui.</p>")
+			if templ_7745c5c3_Err != nil {
+				return templ_7745c5c3_Err
+			}
+		} else {
+			templ_7745c5c3_Err = entryList(data.News).Render(ctx, templ_7745c5c3_Buffer)
+			if templ_7745c5c3_Err != nil {
+				return templ_7745c5c3_Err
+			}
+		}
+		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 17, "</section></div>")
+		if templ_7745c5c3_Err != nil {
+			return templ_7745c5c3_Err
+		}
+		if len(data.Partners) > 0 {
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 18, "<section id=\"apoio\" class=\"shell section\" aria-labelledby=\"apoioTitulo\"><div class=\"sectionHead\"><h2 id=\"apoioTitulo\">Quem apoia</h2><a class=\"textLink\" href=\"/apoie\">Como apoiar <span aria-hidden=\"true\">↗</span></a></div>")
+			if templ_7745c5c3_Err != nil {
+				return templ_7745c5c3_Err
+			}
+			templ_7745c5c3_Err = entryList(data.Partners).Render(ctx, templ_7745c5c3_Buffer)
+			if templ_7745c5c3_Err != nil {
+				return templ_7745c5c3_Err
+			}
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 19, "</section>")
+			if templ_7745c5c3_Err != nil {
+				return templ_7745c5c3_Err
+			}
+		}
+		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 20, "<section id=\"participar\" class=\"shell section communitySection\" aria-labelledby=\"por-que\"><div><h2 id=\"por-que\">Dev não precisa ficar sozinho.</h2><p class=\"muted\">Uma ideia, revisão, texto ou ajuda nos encontros também conta. O WhatsApp é onde a comunidade se encontra no dia a dia.</p><div class=\"actions\">")
+		if templ_7745c5c3_Err != nil {
+			return templ_7745c5c3_Err
+		}
+		if data.Settings.WhatsApp != "" {
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 21, "<a class=\"button buttonPrimary\" data-track=\"cta_join_participar\" href=\"")
+			if templ_7745c5c3_Err != nil {
+				return templ_7745c5c3_Err
+			}
+			var templ_7745c5c3_Var5 templ.SafeURL
+			templ_7745c5c3_Var5, templ_7745c5c3_Err = templ.JoinURLErrs(data.Settings.WhatsApp)
+			if templ_7745c5c3_Err != nil {
+				return templ.Error{Err: templ_7745c5c3_Err, FileName: `pages/home/page.templ`, Line: 127, Col: 99}
+			}
+			_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var5))
+			if templ_7745c5c3_Err != nil {
+				return templ_7745c5c3_Err
+			}
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 22, "\">Entrar no WhatsApp</a> ")
+			if templ_7745c5c3_Err != nil {
+				return templ_7745c5c3_Err
+			}
+		}
+		if data.Settings.GitHub != "" {
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 23, "<a class=\"button buttonSecondary\" data-track=\"cta_github_participar\" href=\"")
+			if templ_7745c5c3_Err != nil {
+				return templ_7745c5c3_Err
+			}
+			var templ_7745c5c3_Var6 templ.SafeURL
+			templ_7745c5c3_Var6, templ_7745c5c3_Err = templ.JoinURLErrs(data.Settings.GitHub)
+			if templ_7745c5c3_Err != nil {
+				return templ.Error{Err: templ_7745c5c3_Err, FileName: `pages/home/page.templ`, Line: 130, Col: 101}
+			}
+			_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var6))
+			if templ_7745c5c3_Err != nil {
+				return templ_7745c5c3_Err
+			}
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 24, "\">Contribuir no GitHub</a>")
+			if templ_7745c5c3_Err != nil {
+				return templ_7745c5c3_Err
+			}
+		}
+		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 25, "</div></div><ul class=\"communityLinks\"><li id=\"quem-mantem\"><a href=\"/colaboradores\">Conheça quem constrói o site <span aria-hidden=\"true\">↗</span></a></li>")
+		if templ_7745c5c3_Err != nil {
+			return templ_7745c5c3_Err
+		}
+		if len(data.Partners) == 0 {
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 26, "<li id=\"apoio\"><a href=\"/apoie\">Apoie os encontros e projetos <span aria-hidden=\"true\">↗</span></a></li>")
+			if templ_7745c5c3_Err != nil {
+				return templ_7745c5c3_Err
+			}
+		}
+		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 27, "<li id=\"contato\"><a href=\"/contato\">Fale com a comunidade <span aria-hidden=\"true\">↗</span></a></li></ul></section>")
+		if templ_7745c5c3_Err != nil {
+			return templ_7745c5c3_Err
+		}
+		return nil
+	})
+}
+
+func entryList(entries []Entry) templ.Component {
+	return templruntime.GeneratedTemplate(func(templ_7745c5c3_Input templruntime.GeneratedComponentInput) (templ_7745c5c3_Err error) {
+		templ_7745c5c3_W, ctx := templ_7745c5c3_Input.Writer, templ_7745c5c3_Input.Context
+		if templ_7745c5c3_CtxErr := ctx.Err(); templ_7745c5c3_CtxErr != nil {
+			return templ_7745c5c3_CtxErr
+		}
+		templ_7745c5c3_Buffer, templ_7745c5c3_IsBuffer := templruntime.GetBuffer(templ_7745c5c3_W)
+		if !templ_7745c5c3_IsBuffer {
+			defer func() {
+				templ_7745c5c3_BufErr := templruntime.ReleaseBuffer(templ_7745c5c3_Buffer)
+				if templ_7745c5c3_Err == nil {
+					templ_7745c5c3_Err = templ_7745c5c3_BufErr
+				}
+			}()
+		}
+		ctx = templ.InitializeContext(ctx)
+		templ_7745c5c3_Var7 := templ.GetChildren(ctx)
+		if templ_7745c5c3_Var7 == nil {
+			templ_7745c5c3_Var7 = templ.NopComponent
+		}
+		ctx = templ.ClearChildren(ctx)
+		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 28, "<ul class=\"entryList\">")
+		if templ_7745c5c3_Err != nil {
+			return templ_7745c5c3_Err
+		}
+		for _, entry := range entries {
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 29, "<li class=\"entryRow\">")
+			if templ_7745c5c3_Err != nil {
+				return templ_7745c5c3_Err
+			}
+			if entry.Date != "" {
+				templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 30, "<time class=\"entryDate\" datetime=\"")
+				if templ_7745c5c3_Err != nil {
+					return templ_7745c5c3_Err
+				}
+				var templ_7745c5c3_Var8 string
+				templ_7745c5c3_Var8, templ_7745c5c3_Err = templ.ResolveAttributeValue(entry.DateISO)
+				if templ_7745c5c3_Err != nil {
+					return templ.Error{Err: templ_7745c5c3_Err, FileName: `pages/home/page.templ`, Line: 149, Col: 53}
+				}
+				_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ_7745c5c3_Var8)
+				if templ_7745c5c3_Err != nil {
+					return templ_7745c5c3_Err
+				}
+				templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 31, "\">")
+				if templ_7745c5c3_Err != nil {
+					return templ_7745c5c3_Err
+				}
+				var templ_7745c5c3_Var9 string
+				templ_7745c5c3_Var9, templ_7745c5c3_Err = templ.JoinStringErrs(entry.Date)
+				if templ_7745c5c3_Err != nil {
+					return templ.Error{Err: templ_7745c5c3_Err, FileName: `pages/home/page.templ`, Line: 149, Col: 68}
+				}
+				_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var9))
+				if templ_7745c5c3_Err != nil {
+					return templ_7745c5c3_Err
+				}
+				templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 32, "</time>")
+				if templ_7745c5c3_Err != nil {
+					return templ_7745c5c3_Err
+				}
+			}
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 33, "<div><h3>")
+			if templ_7745c5c3_Err != nil {
+				return templ_7745c5c3_Err
+			}
+			if entry.URL != "" {
+				templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 34, "<a href=\"")
+				if templ_7745c5c3_Err != nil {
+					return templ_7745c5c3_Err
+				}
+				var templ_7745c5c3_Var10 templ.SafeURL
+				templ_7745c5c3_Var10, templ_7745c5c3_Err = templ.JoinURLErrs(entry.URL)
+				if templ_7745c5c3_Err != nil {
+					return templ.Error{Err: templ_7745c5c3_Err, FileName: `pages/home/page.templ`, Line: 154, Col: 26}
+				}
+				_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var10))
+				if templ_7745c5c3_Err != nil {
+					return templ_7745c5c3_Err
+				}
+				templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 35, "\">")
+				if templ_7745c5c3_Err != nil {
+					return templ_7745c5c3_Err
+				}
+				var templ_7745c5c3_Var11 string
+				templ_7745c5c3_Var11, templ_7745c5c3_Err = templ.JoinStringErrs(entry.Title)
+				if templ_7745c5c3_Err != nil {
+					return templ.Error{Err: templ_7745c5c3_Err, FileName: `pages/home/page.templ`, Line: 154, Col: 42}
+				}
+				_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var11))
+				if templ_7745c5c3_Err != nil {
+					return templ_7745c5c3_Err
+				}
+				templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 36, "</a>")
+				if templ_7745c5c3_Err != nil {
+					return templ_7745c5c3_Err
+				}
+			} else {
+				var templ_7745c5c3_Var12 string
+				templ_7745c5c3_Var12, templ_7745c5c3_Err = templ.JoinStringErrs(entry.Title)
+				if templ_7745c5c3_Err != nil {
+					return templ.Error{Err: templ_7745c5c3_Err, FileName: `pages/home/page.templ`, Line: 156, Col: 20}
+				}
+				_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var12))
+				if templ_7745c5c3_Err != nil {
+					return templ_7745c5c3_Err
+				}
+			}
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 37, "</h3>")
+			if templ_7745c5c3_Err != nil {
+				return templ_7745c5c3_Err
+			}
+			if entry.Label != "" {
+				templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 38, "<span class=\"entryLabel\">")
+				if templ_7745c5c3_Err != nil {
+					return templ_7745c5c3_Err
+				}
+				var templ_7745c5c3_Var13 string
+				templ_7745c5c3_Var13, templ_7745c5c3_Err = templ.JoinStringErrs(entry.Label)
+				if templ_7745c5c3_Err != nil {
+					return templ.Error{Err: templ_7745c5c3_Err, FileName: `pages/home/page.templ`, Line: 160, Col: 44}
+				}
+				_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var13))
+				if templ_7745c5c3_Err != nil {
+					return templ_7745c5c3_Err
+				}
+				templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 39, "</span> ")
+				if templ_7745c5c3_Err != nil {
+					return templ_7745c5c3_Err
+				}
+			}
+			if entry.Summary != "" {
+				templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 40, "<p class=\"muted\">")
+				if templ_7745c5c3_Err != nil {
+					return templ_7745c5c3_Err
+				}
+				var templ_7745c5c3_Var14 string
+				templ_7745c5c3_Var14, templ_7745c5c3_Err = templ.JoinStringErrs(entry.Summary)
+				if templ_7745c5c3_Err != nil {
+					return templ.Error{Err: templ_7745c5c3_Err, FileName: `pages/home/page.templ`, Line: 163, Col: 38}
+				}
+				_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var14))
+				if templ_7745c5c3_Err != nil {
+					return templ_7745c5c3_Err
+				}
+				templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 41, "</p>")
+				if templ_7745c5c3_Err != nil {
+					return templ_7745c5c3_Err
+				}
+			}
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 42, "</div></li>")
+			if templ_7745c5c3_Err != nil {
+				return templ_7745c5c3_Err
+			}
+		}
+		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 43, "</ul>")
+		if templ_7745c5c3_Err != nil {
+			return templ_7745c5c3_Err
+		}
+		return nil
+	})
+}
+
+func terminalWindow() templ.Component {
+	return templruntime.GeneratedTemplate(func(templ_7745c5c3_Input templruntime.GeneratedComponentInput) (templ_7745c5c3_Err error) {
+		templ_7745c5c3_W, ctx := templ_7745c5c3_Input.Writer, templ_7745c5c3_Input.Context
+		if templ_7745c5c3_CtxErr := ctx.Err(); templ_7745c5c3_CtxErr != nil {
+			return templ_7745c5c3_CtxErr
+		}
+		templ_7745c5c3_Buffer, templ_7745c5c3_IsBuffer := templruntime.GetBuffer(templ_7745c5c3_W)
+		if !templ_7745c5c3_IsBuffer {
+			defer func() {
+				templ_7745c5c3_BufErr := templruntime.ReleaseBuffer(templ_7745c5c3_Buffer)
+				if templ_7745c5c3_Err == nil {
+					templ_7745c5c3_Err = templ_7745c5c3_BufErr
+				}
+			}()
+		}
+		ctx = templ.InitializeContext(ctx)
+		templ_7745c5c3_Var15 := templ.GetChildren(ctx)
+		if templ_7745c5c3_Var15 == nil {
+			templ_7745c5c3_Var15 = templ.NopComponent
+		}
+		ctx = templ.ClearChildren(ctx)
+		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 44, "<div class=\"terminalWindow\"><div class=\"terminalBar\"><span class=\"terminalDots\" aria-hidden=\"true\"><i></i><i></i><i></i></span> <span>criciuma-devs</span></div><div class=\"terminalBody\"><p class=\"terminalPrompt\"><span aria-hidden=\"true\">$ </span>git status</p><p class=\"terminalOutput\">Colaboração<br>em andamento<span aria-hidden=\"true\">_</span></p><details class=\"terminalHelp\"><summary><span aria-hidden=\"true\">$ </span>git help comunidade</summary><p>Tá começando agora? Isso também é motivo pra chegar junto.</p></details></div></div>")
+		if templ_7745c5c3_Err != nil {
+			return templ_7745c5c3_Err
+		}
+		return nil
+	})
+}
+
+func photoCarousel(photos []Entry) templ.Component {
+	return templruntime.GeneratedTemplate(func(templ_7745c5c3_Input templruntime.GeneratedComponentInput) (templ_7745c5c3_Err error) {
+		templ_7745c5c3_W, ctx := templ_7745c5c3_Input.Writer, templ_7745c5c3_Input.Context
+		if templ_7745c5c3_CtxErr := ctx.Err(); templ_7745c5c3_CtxErr != nil {
+			return templ_7745c5c3_CtxErr
+		}
+		templ_7745c5c3_Buffer, templ_7745c5c3_IsBuffer := templruntime.GetBuffer(templ_7745c5c3_W)
+		if !templ_7745c5c3_IsBuffer {
+			defer func() {
+				templ_7745c5c3_BufErr := templruntime.ReleaseBuffer(templ_7745c5c3_Buffer)
+				if templ_7745c5c3_Err == nil {
+					templ_7745c5c3_Err = templ_7745c5c3_BufErr
+				}
+			}()
+		}
+		ctx = templ.InitializeContext(ctx)
+		templ_7745c5c3_Var16 := templ.GetChildren(ctx)
+		if templ_7745c5c3_Var16 == nil {
+			templ_7745c5c3_Var16 = templ.NopComponent
+		}
+		ctx = templ.ClearChildren(ctx)
+		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 45, "<section class=\"heroCarousel\" aria-label=\"Fotos recentes da comunidade\" data-carousel><ol class=\"carouselViewport\" tabindex=\"0\" aria-label=\"Registros recentes\" data-carousel-viewport>")
+		if templ_7745c5c3_Err != nil {
+			return templ_7745c5c3_Err
+		}
+		for position, photo := range photos {
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 46, "<li id=\"")
+			if templ_7745c5c3_Err != nil {
+				return templ_7745c5c3_Err
+			}
+			var templ_7745c5c3_Var17 string
+			templ_7745c5c3_Var17, templ_7745c5c3_Err = templ.ResolveAttributeValue(photoID(position))
+			if templ_7745c5c3_Err != nil {
+				return templ.Error{Err: templ_7745c5c3_Err, FileName: `pages/home/page.templ`, Line: 192, Col: 30}
+			}
+			_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ_7745c5c3_Var17)
+			if templ_7745c5c3_Err != nil {
+				return templ_7745c5c3_Err
+			}
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 47, "\" class=\"carouselSlide\"><figure>")
+			if templ_7745c5c3_Err != nil {
+				return templ_7745c5c3_Err
+			}
+			if position == 0 {
+				templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 48, "<img src=\"")
+				if templ_7745c5c3_Err != nil {
+					return templ_7745c5c3_Err
+				}
+				var templ_7745c5c3_Var18 string
+				templ_7745c5c3_Var18, templ_7745c5c3_Err = templ.ResolveAttributeValue(photo.Image)
+				if templ_7745c5c3_Err != nil {
+					return templ.Error{Err: templ_7745c5c3_Err, FileName: `pages/home/page.templ`, Line: 195, Col: 29}
+				}
+				_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ_7745c5c3_Var18)
+				if templ_7745c5c3_Err != nil {
+					return templ_7745c5c3_Err
+				}
+				templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 49, "\" alt=\"")
+				if templ_7745c5c3_Err != nil {
+					return templ_7745c5c3_Err
+				}
+				var templ_7745c5c3_Var19 string
+				templ_7745c5c3_Var19, templ_7745c5c3_Err = templ.ResolveAttributeValue(photo.Alt)
+				if templ_7745c5c3_Err != nil {
+					return templ.Error{Err: templ_7745c5c3_Err, FileName: `pages/home/page.templ`, Line: 195, Col: 47}
+				}
+				_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ_7745c5c3_Var19)
+				if templ_7745c5c3_Err != nil {
+					return templ_7745c5c3_Err
+				}
+				templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 50, "\" width=\"")
+				if templ_7745c5c3_Err != nil {
+					return templ_7745c5c3_Err
+				}
+				var templ_7745c5c3_Var20 string
+				templ_7745c5c3_Var20, templ_7745c5c3_Err = templ.ResolveAttributeValue(photoDimension(photo.Width))
+				if templ_7745c5c3_Err != nil {
+					return templ.Error{Err: templ_7745c5c3_Err, FileName: `pages/home/page.templ`, Line: 195, Col: 85}
+				}
+				_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ_7745c5c3_Var20)
+				if templ_7745c5c3_Err != nil {
+					return templ_7745c5c3_Err
+				}
+				templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 51, "\" height=\"")
+				if templ_7745c5c3_Err != nil {
+					return templ_7745c5c3_Err
+				}
+				var templ_7745c5c3_Var21 string
+				templ_7745c5c3_Var21, templ_7745c5c3_Err = templ.ResolveAttributeValue(photoDimension(photo.Height))
+				if templ_7745c5c3_Err != nil {
+					return templ.Error{Err: templ_7745c5c3_Err, FileName: `pages/home/page.templ`, Line: 195, Col: 125}
+				}
+				_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ_7745c5c3_Var21)
+				if templ_7745c5c3_Err != nil {
+					return templ_7745c5c3_Err
+				}
+				templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 52, "\" fetchpriority=\"high\" decoding=\"async\">")
+				if templ_7745c5c3_Err != nil {
+					return templ_7745c5c3_Err
+				}
+			} else {
+				templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 53, "<img src=\"")
+				if templ_7745c5c3_Err != nil {
+					return templ_7745c5c3_Err
+				}
+				var templ_7745c5c3_Var22 string
+				templ_7745c5c3_Var22, templ_7745c5c3_Err = templ.ResolveAttributeValue(photo.Image)
+				if templ_7745c5c3_Err != nil {
+					return templ.Error{Err: templ_7745c5c3_Err, FileName: `pages/home/page.templ`, Line: 197, Col: 29}
+				}
+				_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ_7745c5c3_Var22)
+				if templ_7745c5c3_Err != nil {
+					return templ_7745c5c3_Err
+				}
+				templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 54, "\" alt=\"")
+				if templ_7745c5c3_Err != nil {
+					return templ_7745c5c3_Err
+				}
+				var templ_7745c5c3_Var23 string
+				templ_7745c5c3_Var23, templ_7745c5c3_Err = templ.ResolveAttributeValue(photo.Alt)
+				if templ_7745c5c3_Err != nil {
+					return templ.Error{Err: templ_7745c5c3_Err, FileName: `pages/home/page.templ`, Line: 197, Col: 47}
+				}
+				_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ_7745c5c3_Var23)
+				if templ_7745c5c3_Err != nil {
+					return templ_7745c5c3_Err
+				}
+				templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 55, "\" width=\"")
+				if templ_7745c5c3_Err != nil {
+					return templ_7745c5c3_Err
+				}
+				var templ_7745c5c3_Var24 string
+				templ_7745c5c3_Var24, templ_7745c5c3_Err = templ.ResolveAttributeValue(photoDimension(photo.Width))
+				if templ_7745c5c3_Err != nil {
+					return templ.Error{Err: templ_7745c5c3_Err, FileName: `pages/home/page.templ`, Line: 197, Col: 85}
+				}
+				_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ_7745c5c3_Var24)
+				if templ_7745c5c3_Err != nil {
+					return templ_7745c5c3_Err
+				}
+				templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 56, "\" height=\"")
+				if templ_7745c5c3_Err != nil {
+					return templ_7745c5c3_Err
+				}
+				var templ_7745c5c3_Var25 string
+				templ_7745c5c3_Var25, templ_7745c5c3_Err = templ.ResolveAttributeValue(photoDimension(photo.Height))
+				if templ_7745c5c3_Err != nil {
+					return templ.Error{Err: templ_7745c5c3_Err, FileName: `pages/home/page.templ`, Line: 197, Col: 125}
+				}
+				_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ_7745c5c3_Var25)
+				if templ_7745c5c3_Err != nil {
+					return templ_7745c5c3_Err
+				}
+				templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 57, "\" loading=\"lazy\" decoding=\"async\">")
+				if templ_7745c5c3_Err != nil {
+					return templ_7745c5c3_Err
+				}
+			}
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 58, "<figcaption>")
+			if templ_7745c5c3_Err != nil {
+				return templ_7745c5c3_Err
+			}
+			if photo.URL != "" {
+				templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 59, "<a href=\"")
+				if templ_7745c5c3_Err != nil {
+					return templ_7745c5c3_Err
+				}
+				var templ_7745c5c3_Var26 templ.SafeURL
+				templ_7745c5c3_Var26, templ_7745c5c3_Err = templ.JoinURLErrs(photo.URL)
+				if templ_7745c5c3_Err != nil {
+					return templ.Error{Err: templ_7745c5c3_Err, FileName: `pages/home/page.templ`, Line: 201, Col: 27}
+				}
+				_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var26))
+				if templ_7745c5c3_Err != nil {
+					return templ_7745c5c3_Err
+				}
+				templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 60, "\">")
+				if templ_7745c5c3_Err != nil {
+					return templ_7745c5c3_Err
+				}
+				var templ_7745c5c3_Var27 string
+				templ_7745c5c3_Var27, templ_7745c5c3_Err = templ.JoinStringErrs(photo.Title)
+				if templ_7745c5c3_Err != nil {
+					return templ.Error{Err: templ_7745c5c3_Err, FileName: `pages/home/page.templ`, Line: 201, Col: 43}
+				}
+				_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var27))
+				if templ_7745c5c3_Err != nil {
+					return templ_7745c5c3_Err
+				}
+				templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 61, "</a> ")
+				if templ_7745c5c3_Err != nil {
+					return templ_7745c5c3_Err
+				}
+			} else {
+				var templ_7745c5c3_Var28 string
+				templ_7745c5c3_Var28, templ_7745c5c3_Err = templ.JoinStringErrs(photo.Title)
+				if templ_7745c5c3_Err != nil {
+					return templ.Error{Err: templ_7745c5c3_Err, FileName: `pages/home/page.templ`, Line: 203, Col: 21}
+				}
+				_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var28))
+				if templ_7745c5c3_Err != nil {
+					return templ_7745c5c3_Err
+				}
+				templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 62, " ")
+				if templ_7745c5c3_Err != nil {
+					return templ_7745c5c3_Err
+				}
+			}
+			if photo.Label != "" {
+				templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 63, "<span>")
+				if templ_7745c5c3_Err != nil {
+					return templ_7745c5c3_Err
+				}
+				var templ_7745c5c3_Var29 string
+				templ_7745c5c3_Var29, templ_7745c5c3_Err = templ.JoinStringErrs(photo.Label)
+				if templ_7745c5c3_Err != nil {
+					return templ.Error{Err: templ_7745c5c3_Err, FileName: `pages/home/page.templ`, Line: 206, Col: 27}
+				}
+				_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var29))
+				if templ_7745c5c3_Err != nil {
+					return templ_7745c5c3_Err
+				}
+				templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 64, "</span>")
+				if templ_7745c5c3_Err != nil {
+					return templ_7745c5c3_Err
+				}
+			}
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 65, "</figcaption></figure></li>")
+			if templ_7745c5c3_Err != nil {
+				return templ_7745c5c3_Err
+			}
+		}
+		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 66, "</ol>")
+		if templ_7745c5c3_Err != nil {
+			return templ_7745c5c3_Err
+		}
+		if len(photos) > 1 {
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 67, "<div class=\"carouselControls\"><button type=\"button\" data-carousel-previous aria-label=\"Foto anterior\" hidden><span aria-hidden=\"true\">←</span></button><nav aria-label=\"Escolher foto\">")
+			if templ_7745c5c3_Err != nil {
+				return templ_7745c5c3_Err
+			}
+			for position := range photos {
+				templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 68, "<a href=\"")
+				if templ_7745c5c3_Err != nil {
+					return templ_7745c5c3_Err
+				}
+				var templ_7745c5c3_Var30 templ.SafeURL
+				templ_7745c5c3_Var30, templ_7745c5c3_Err = templ.JoinURLErrs("#" + photoID(position))
+				if templ_7745c5c3_Err != nil {
+					return templ.Error{Err: templ_7745c5c3_Err, FileName: `pages/home/page.templ`, Line: 218, Col: 39}
+				}
+				_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var30))
+				if templ_7745c5c3_Err != nil {
+					return templ_7745c5c3_Err
+				}
+				templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 69, "\" aria-label=\"")
+				if templ_7745c5c3_Err != nil {
+					return templ_7745c5c3_Err
+				}
+				var templ_7745c5c3_Var31 string
+				templ_7745c5c3_Var31, templ_7745c5c3_Err = templ.ResolveAttributeValue(photoLabel(position, len(photos)))
+				if templ_7745c5c3_Err != nil {
+					return templ.Error{Err: templ_7745c5c3_Err, FileName: `pages/home/page.templ`, Line: 218, Col: 88}
+				}
+				_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ_7745c5c3_Var31)
+				if templ_7745c5c3_Err != nil {
+					return templ_7745c5c3_Err
+				}
+				templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 70, "\" data-carousel-position>")
+				if templ_7745c5c3_Err != nil {
+					return templ_7745c5c3_Err
+				}
+				var templ_7745c5c3_Var32 string
+				templ_7745c5c3_Var32, templ_7745c5c3_Err = templ.JoinStringErrs(photoNumber(position))
+				if templ_7745c5c3_Err != nil {
+					return templ.Error{Err: templ_7745c5c3_Err, FileName: `pages/home/page.templ`, Line: 218, Col: 137}
+				}
+				_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var32))
+				if templ_7745c5c3_Err != nil {
+					return templ_7745c5c3_Err
+				}
+				templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 71, "</a>")
+				if templ_7745c5c3_Err != nil {
+					return templ_7745c5c3_Err
+				}
+			}
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 72, "</nav><button type=\"button\" data-carousel-next aria-label=\"Próxima foto\" hidden><span aria-hidden=\"true\">→</span></button></div><p class=\"visuallyHidden\" data-carousel-status aria-live=\"polite\"></p>")
+			if templ_7745c5c3_Err != nil {
+				return templ_7745c5c3_Err
+			}
+		}
+		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 73, "</section>")
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}

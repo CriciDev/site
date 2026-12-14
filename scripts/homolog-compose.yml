@@ -1,0 +1,87 @@
+services:
+  app:
+    env_file: !reset []
+    ports: !override
+      - "127.0.0.1:${CRICIDEV_LAB_WEB_PORT:-18390}:8080"
+    environment:
+      PUBLIC_URL: "http://127.0.0.1:${CRICIDEV_LAB_WEB_PORT:-18390}"
+      SITE_NOINDEX: "1"
+      SITE_JOBS_DISABLED: "1"
+      SSL_CERT_DIR: /lab
+      SMTP_ALLOWED_HOSTS: smtp.cricidev.test
+      SMTP_PRIVATE_RELAY_HOSTS: smtp.cricidev.test
+      SMTP_TEST_RECIPIENTS: operador@example.test
+      SMTP_MASTER_KEY: ${CRICIDEV_LAB_SMTP_KEY}
+      MEDIA_BACKEND: ${CRICIDEV_LAB_MEDIA_BACKEND:-local}
+      MEDIA_S3_ENDPOINT: https://objetos:9000
+      MEDIA_S3_REGION: us-east-1
+      MEDIA_S3_BUCKET: homologacao
+      MEDIA_S3_PREFIX: portal
+      MEDIA_S3_ACCESS_KEY: ${CRICIDEV_LAB_S3_ID}
+      MEDIA_S3_SECRET_KEY: ${CRICIDEV_LAB_S3_SECRET}
+      BACKUP_LOCAL_DIR: /backup/local
+      BACKUP_EXTERNAL_DIR: /backup/external
+      BACKUP_KEY: ${CRICIDEV_LAB_BACKUP_KEY}
+    volumes: !override
+      - lab_data:/data
+      - ${CRICIDEV_LAB_DIR}/local:/backup/local
+      - ${CRICIDEV_LAB_DIR}/external:/backup/external
+      - ${CRICIDEV_LAB_DIR}/ca.pem:/lab/ca.pem:ro
+    networks:
+      - default
+      - interfaces
+
+  smtp:
+    image: axllent/mailpit:v1.29.4@sha256:0530ab1c658a0f225f148e617522db84053bd1e4879e664c23de5fee44ad6819
+    ports:
+      - "127.0.0.1:${CRICIDEV_LAB_MAIL_PORT:-18391}:8025"
+    environment:
+      MP_SMTP_REQUIRE_STARTTLS: "true"
+      MP_SMTP_TLS_CERT: /tls/rustfs_cert.pem
+      MP_SMTP_TLS_KEY: /tls/rustfs_key.pem
+      MP_SMTP_AUTH: operador:${CRICIDEV_LAB_SMTP_PASSWORD}
+    volumes:
+      - ${CRICIDEV_LAB_DIR}/tls:/tls:ro
+    networks:
+      default:
+        aliases:
+          - smtp.cricidev.test
+      interfaces:
+
+  objetos:
+    image: rustfs/rustfs:1.0.0@sha256:8cc9801755448b71a786705ce76692c77e14936cccd87cf2fc31842e58f4d1ff
+    command: ["/data"]
+    environment:
+      RUSTFS_ACCESS_KEY: ${CRICIDEV_LAB_S3_ID}
+      RUSTFS_SECRET_KEY: ${CRICIDEV_LAB_S3_SECRET}
+      RUSTFS_CONSOLE_ENABLE: "false"
+      RUSTFS_TLS_PATH: /tls
+    volumes:
+      - lab_objects:/data
+      - ${CRICIDEV_LAB_DIR}/tls:/tls:ro
+
+  verificar:
+    profiles: ["verificar"]
+    build:
+      context: .
+      target: build
+    command: ["go", "test", "-count=1", "-v", "-run", "^(TestHomologacao|TestBackupAndRestoreThroughMediaBackends)", "./internal/mail", "./internal/media", "./internal/backup"]
+    environment:
+      CGO_ENABLED: "0"
+      SSL_CERT_DIR: /lab
+      CRICIDEV_LAB_S3_ENDPOINT: https://objetos:9000
+      CRICIDEV_LAB_S3_ID: ${CRICIDEV_LAB_S3_ID}
+      CRICIDEV_LAB_S3_SECRET: ${CRICIDEV_LAB_S3_SECRET}
+      CRICIDEV_LAB_SMTP_PASSWORD: ${CRICIDEV_LAB_SMTP_PASSWORD}
+      CRICIDEV_LAB_SMTP_KEY: ${CRICIDEV_LAB_SMTP_KEY}
+    volumes:
+      - ${CRICIDEV_LAB_DIR}/ca.pem:/lab/ca.pem:ro
+
+volumes:
+  lab_data:
+  lab_objects:
+
+networks:
+  default:
+    internal: true
+  interfaces:
